@@ -416,6 +416,12 @@ def snapshot(
     fixed = {
         c: named[c] for c, p in present if c not in group and c in named and scene and scene.spots.get(named[c]) == p
     }
+    if scene and me in fixed.values():
+        # Someone was put on this place's starting spot (Melos arriving at his house): the player, set down here by a
+        # reload, stands on the next free spot instead of inside them.
+        # この場所の起点に人が置かれている（家に着いたメロス）：再読み込みでここに置かれるプレイヤーは、
+        # その人の中ではなく次の空いた立ち位置に立つ。
+        me = next((s for s in scene.auto_spots(player_place) if s not in fixed.values()), me)
     rest = [x for x in present if x[0] not in group and x[0] not in fixed]
     # Visible characters get spots first and absent ones last: the frontend doesn't draw them, so they mustn't push
     # visible characters off their spots.

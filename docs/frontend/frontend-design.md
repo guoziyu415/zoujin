@@ -1,12 +1,12 @@
 # 走进物语 · 前端设计
 
-| 项 | 内容 |
-|---|---|
-| 版本 | **v1.0.6**（设计阶段定稿：吸收了后端、UX 两份评审，接口对齐 api-contract v0.3.6，写实画风按 D-019 定档，语音按 S-1b 实测；还要实测的列在第 16 节，见文末修订记录） |
-| 作者 | 前端 |
-| 评审 | UX、后端 |
-| 依据 | `brief/handoff.md`、`pm/prd.md` v1.0、`pm/decisions.md`（到 S-073、D-022）、`data/contracts.md` v1.5、`data/data-design.md` v1.2（9.3）、`backend/api-contract.md` v0.3.6、`backend/backend-design.md` v1.0.6、`backend/spikes/results-s1.md`（8.5 S-1b）、`backend/reviews/frontend-v0.1.md`、`ux/ux-design.md` v1.0 和原型 v8、`ux/art-direction.md` v1.1、`ux/reviews/frontend-v0.8.md`、前端 spike S1、S2、S7 |
-| 最近更新 | 2026-10-11 |
+| 项       | 内容                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 版本     | **v1.0.6**（设计阶段定稿：吸收了后端、UX 两份评审，接口对齐 api-contract v0.3.6，写实画风按 D-019 定档，语音按 S-1b 实测；还要实测的列在第 16 节，见文末修订记录）                                                                                                                                                                                                                                                |
+| 作者     | 前端                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 评审     | UX、后端                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 依据     | `brief/handoff.md`、`pm/prd.md` v1.0、`pm/decisions.md`（到 S-073、D-022）、`data/contracts.md` v1.5、`data/data-design.md` v1.2（9.3）、`backend/api-contract.md` v0.3.6、`backend/backend-design.md` v1.0.6、`backend/spikes/results-s1.md`（8.5 S-1b）、`backend/reviews/frontend-v0.1.md`、`ux/ux-design.md` v1.0 和原型 v8、`ux/art-direction.md` v1.1、`ux/reviews/frontend-v0.8.md`、前端 spike S1、S2、S7 |
+| 最近更新 | 2026-10-11                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 标注：**〔实测〕** 有数据；**〔待真机〕** 等 S1 真机数据；**〔待 spike〕** 要做实验确认；**〔待 X〕** 等某个角色的决定。
 
@@ -48,50 +48,50 @@
 
 ### 2.1 设备
 
-| 档 | 设备（代表） | 浏览器 | 渲染后端 | 期望 |
-|---|---|---|---|---|
-| 基准 | iPhone 13 / 14（A15） | iOS 26 Safari | WebGPU 或 WebGL2（看 S1） | 高画质，接近 60fps |
-| 底线 | iPhone 12（A14）、iPhone SE 3 | iOS 18〜26 Safari | WebGL2 | 中/低画质，稳定 30fps 以上 |
-| Android | Pixel 6 / 7a | Chrome 最新 | WebGPU（Chrome 已支持）或 WebGL2 | 中画质 |
-| 桌面 | Mac / Windows | Chrome、Safari、Firefox、Edge | 自动 | 高画质；键盘 WASD |
-| 要特别处理 | LINE、X、Instagram 等 App 内置浏览器 | WKWebView / WebView | WebGL2 | 麦克风可能被 App 禁用：检测到时提示「Safari で開く」，并保证文字输入能玩通〔待 spike S2〕 |
+| 档         | 设备（代表）                         | 浏览器                        | 渲染后端                         | 期望                                                                                      |
+| ---------- | ------------------------------------ | ----------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| 基准       | iPhone 13 / 14（A15）                | iOS 26 Safari                 | WebGPU 或 WebGL2（看 S1）        | 高画质，接近 60fps                                                                        |
+| 底线       | iPhone 12（A14）、iPhone SE 3        | iOS 18〜26 Safari             | WebGL2                           | 中/低画质，稳定 30fps 以上                                                                |
+| Android    | Pixel 6 / 7a                         | Chrome 最新                   | WebGPU（Chrome 已支持）或 WebGL2 | 中画质                                                                                    |
+| 桌面       | Mac / Windows                        | Chrome、Safari、Firefox、Edge | 自动                             | 高画质；键盘 WASD                                                                         |
+| 要特别处理 | LINE、X、Instagram 等 App 内置浏览器 | WKWebView / WebView           | WebGL2                           | 麦克风可能被 App 禁用：检测到时提示「Safari で開く」，并保证文字输入能玩通〔待 spike S2〕 |
 
 PRD 7.1 的「iPhone 12 级为底线、Pixel 6 级」我同意，补一条：日本用户常从 LINE 里点开链接，App 内置浏览器要当一等公民测。
 
 ### 2.2 前端验收数字（PM 已写进 PRD 7.1、7.2 和 decisions S-014、S-015、S-017；〔待真机〕的数字由 S1 定稿）
 
-| 项 | 标准 | 状态 |
-|---|---|---|
-| 帧时间 | 基准机：p95 ≤ 20ms（约 50fps 以上）；底线机：p95 ≤ 33ms（30fps）；连续玩 20 分钟后（发热）仍满足（对齐一局上限 S-006） | 〔待真机〕 |
-| 按下反馈 | 按住说话、点选、摇杆：100ms 内画面有变化；INP p75 ≤ 200ms | S1 记录「按下到画面」延迟 |
-| 首屏 | 4G：打开网址到封面可交互 ≤ 2.5s（LCP） | 设计目标 |
-| 进入第一个场景 | 4G：首次进入 ≤ 10s，下载 ≤ 10MB（D-019，10.6.2；选身份期间预加载） | S7 在 Artifact 里：第一次 13.5s、着色器缓存后 8.5s（base64 资源比正式部署慢），正式部署后再测 |
-| 场景切换 | 幕间切换场景 ≤ 4s，期间有演出；下一幕的场景在幕末选择时开始预加载 | 设计目标 |
-| 语音（端到端，S-017） | 松手到角色开口：验收线中位数 ≤ 1.8s、目标 1.5s，p95 ≤ 3s；松手后 300ms 内出现「在听 / 在想」的等待演出 | **〔实测〕通过**：S-1b，zg 的 iPhone 17 Pro Max、Safari、4G，29 轮中位 1031ms、p95 1342ms（`backend/spikes/results-s1.md` 8.5）；比 1.5s 的目标还快。旧机和弱信号下未测 |
-| 语音（前端部分，S-014） | 松手到发出最后一个音频包 ≤ 50ms；收到第一个音频包到出声 ≤ 120ms；打断时本地停播 ≤ 50ms（验收是 0.2 秒内停，前端留余量） | 〔待 spike S2〕 |
-| 稳定 | 一局 15〜20 分钟不崩溃、不丢 WebGL 上下文；断网 30 秒内恢复后能接着玩 | 设计目标 |
-| 恢复（S-024） | 切到后台再回来、页面没被回收：≤ 2s 回到能操作（点一下「続ける」恢复声音）；页面被系统回收或关掉后重开：资源已缓存时 ≤ 5s 回到同一刻 | 设计目标，〔待 spike S6〕 |
+| 项                      | 标准                                                                                                                                | 状态                                                                                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 帧时间                  | 基准机：p95 ≤ 20ms（约 50fps 以上）；底线机：p95 ≤ 33ms（30fps）；连续玩 20 分钟后（发热）仍满足（对齐一局上限 S-006）              | 〔待真机〕                                                                                                                                                              |
+| 按下反馈                | 按住说话、点选、摇杆：100ms 内画面有变化；INP p75 ≤ 200ms                                                                           | S1 记录「按下到画面」延迟                                                                                                                                               |
+| 首屏                    | 4G：打开网址到封面可交互 ≤ 2.5s（LCP）                                                                                              | 设计目标                                                                                                                                                                |
+| 进入第一个场景          | 4G：首次进入 ≤ 10s，下载 ≤ 10MB（D-019，10.6.2；选身份期间预加载）                                                                  | S7 在 Artifact 里：第一次 13.5s、着色器缓存后 8.5s（base64 资源比正式部署慢），正式部署后再测                                                                           |
+| 场景切换                | 幕间切换场景 ≤ 4s，期间有演出；下一幕的场景在幕末选择时开始预加载                                                                   | 设计目标                                                                                                                                                                |
+| 语音（端到端，S-017）   | 松手到角色开口：验收线中位数 ≤ 1.8s、目标 1.5s，p95 ≤ 3s；松手后 300ms 内出现「在听 / 在想」的等待演出                              | **〔实测〕通过**：S-1b，zg 的 iPhone 17 Pro Max、Safari、4G，29 轮中位 1031ms、p95 1342ms（`backend/spikes/results-s1.md` 8.5）；比 1.5s 的目标还快。旧机和弱信号下未测 |
+| 语音（前端部分，S-014） | 松手到发出最后一个音频包 ≤ 50ms；收到第一个音频包到出声 ≤ 120ms；打断时本地停播 ≤ 50ms（验收是 0.2 秒内停，前端留余量）             | 〔待 spike S2〕                                                                                                                                                         |
+| 稳定                    | 一局 15〜20 分钟不崩溃、不丢 WebGL 上下文；断网 30 秒内恢复后能接着玩                                                               | 设计目标                                                                                                                                                                |
+| 恢复（S-024）           | 切到后台再回来、页面没被回收：≤ 2s 回到能操作（点一下「続ける」恢复声音）；页面被系统回收或关掉后重开：资源已缓存时 ≤ 5s 回到同一刻 | 设计目标，〔待 spike S6〕                                                                                                                                               |
 
 ## 3. 技术选型
 
-| 层 | 选择 | 理由 | 放弃的方案 |
-|---|---|---|---|
-| 构建 | **Vite 8**（Rolldown） | 构建快 10–30 倍；内置 tsconfig paths；Vite 8.3.3 已实际跑通本项目依赖〔实测〕 | webpack：慢，配置重 |
-| 语言 | TypeScript（strict） | 契约多（data/contracts.md、api-contract），类型直接从 JSON Schema 生成 | — |
-| UI | **React 19 + React Compiler 1.0** | 界面多（对话、地图、記憶帳、结局卡），React 生态成熟；Compiler 自动 memo。外壳只有 58KB（brotli）〔实测〕 | Svelte/Solid：更小，但 3D 生态（R3F）和团队熟悉度不如 React |
-| 3D | **three.js r186 + React Three Fiber 9** | three.js 生态最大（周下载约 Babylon 的 39 倍）；R3F 让 3D 场景和界面共享同一份状态 | Babylon.js、PlayCanvas：包更大或更偏引擎，和 React 结合弱 |
-| 渲染器 | **WebGPURenderer 或 WebGLRenderer，S1 真机决定**〔待真机〕 | WebGPURenderer 没有 WebGPU 时自动回退 WebGL2，一套代码；但 3D 分块 349KB vs 209KB（brotli），要多解析约 690KB JS〔实测〕；r186 下官方迁移指南也说部分场景 WebGL 更快。为了切换成本低：只用标准材质和少量自定义着色，不依赖只有一边能用的后处理 | — |
-| 状态 | **zustand**（游戏/界面状态）+ **TanStack Query**（REST 数据：記憶帳、结局、清单） | zustand 能在 R3F 渲染循环外直接读写，不触发 React 重渲染；TanStack Query 管缓存、重试、失效 | Redux：样板多；XState：不用，语音状态由 store 里的事实推出（见 7.6，F-1） |
-| 路由 | 轻量路由（≤ 5KB） | 只有 4 个屏幕，但结局卡要能用链接直达 | 大型路由框架 |
-| 文字 | **全部 DOM**（字幕、对话、地图、記憶帳、结局卡） | 日文字形多，WebGL 里要做 SDF 字库（几 MB）；DOM 天然支持 `<ruby>`（ふりがな P1）、读屏、复制、系统字体 | troika-three-text 等 WebGL 文字 |
-| 字体 | 正文用系统日文字体（Hiragino / Noto Sans JP）；标题和故事文字用一款明朝体，经 Google Fonts 按 unicode-range 分片只下用到的字 | 日文字体完整版 5〜20MB，不能整包下 | 自托管完整字体 |
-| 3D 资产 | Blender → glTF → **gltf-transform**：几何 **meshopt**，贴图 **KTX2**（颜色 ETC1S，法线 UASTC） | meshopt 实测 464KB → 183KB〔实测〕；KTX2 在显存里保持压缩，WebP 解码后按 RGBA 全尺寸占显存（原项目用 WebP 省了下载但没省显存） | Draco：解码器大、慢；WebP 贴图：显存不省 |
-| 移动与碰撞 | 每个场景在 Blender 里烘一张导航网格（navmesh），前端做寻路和贴地 | 不需要物理引擎（Rapier wasm 约 1MB+）；角色只走路，不需要刚体 | 物理引擎 |
-| 音频 | Web Audio + **AudioWorklet**（采集重采样、播放缓冲），无第三方库 | 低延迟、可控、可打断 | MediaRecorder：只能出压缩分片，延迟高；`<audio>` 流：打断和衔接差 |
-| 网络 | REST（一次性读写）+ **一条 WebSocket**（实时：语音、字幕、世界推送），和后端已对齐 | 见第 9、14 节 | WebRTC：Artifact 和部分 App 内浏览器不支持，服务端也更复杂 |
-| 可观测 | `web-vitals/attribution` + Long Animation Frames + 自定义指标（帧时间、语音延迟），批量发后端 | 见第 11 节 | 第三方 RUM 脚本（INP 杀手、隐私） |
-| 离线缓存 | **Service Worker** 预缓存带 hash 的静态资源（3D 分块、当前和下一个场景、字体分片）；API 不缓存 | 页面被回收后重开不用再下 4MB 场景（S-024）。注意 Safari 对 7 天没访问的站点会清掉脚本可写的存储，缓存没了就退回网络下载 | 只靠 HTTP 缓存：内存紧张时也会被清 |
-| 托管 | 静态资源和 API **同源**：外部负载均衡 + Cloud CDN，静态资源放 Cloud Storage，`/v1/*` 转发到 Cloud Run（Q-B7，和后端已对齐）。文件名带 hash、长缓存、预压缩 br；`index.html` 不缓存 | 同源才能用 Cookie 鉴权；避开原项目 no-store、不压缩的坑。部署先得到 zg 同意 | Firebase Hosting（和 API 不同源） |
+| 层         | 选择                                                                                                                                                                               | 理由                                                                                                                                                                                                                                           | 放弃的方案                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 构建       | **Vite 8**（Rolldown）                                                                                                                                                             | 构建快 10–30 倍；内置 tsconfig paths；Vite 8.3.3 已实际跑通本项目依赖〔实测〕                                                                                                                                                                  | webpack：慢，配置重                                                       |
+| 语言       | TypeScript（strict）                                                                                                                                                               | 契约多（data/contracts.md、api-contract），类型直接从 JSON Schema 生成                                                                                                                                                                         | —                                                                         |
+| UI         | **React 19 + React Compiler 1.0**                                                                                                                                                  | 界面多（对话、地图、記憶帳、结局卡），React 生态成熟；Compiler 自动 memo。外壳只有 58KB（brotli）〔实测〕                                                                                                                                      | Svelte/Solid：更小，但 3D 生态（R3F）和团队熟悉度不如 React               |
+| 3D         | **three.js r186 + React Three Fiber 9**                                                                                                                                            | three.js 生态最大（周下载约 Babylon 的 39 倍）；R3F 让 3D 场景和界面共享同一份状态                                                                                                                                                             | Babylon.js、PlayCanvas：包更大或更偏引擎，和 React 结合弱                 |
+| 渲染器     | **WebGPURenderer 或 WebGLRenderer，S1 真机决定**〔待真机〕                                                                                                                         | WebGPURenderer 没有 WebGPU 时自动回退 WebGL2，一套代码；但 3D 分块 349KB vs 209KB（brotli），要多解析约 690KB JS〔实测〕；r186 下官方迁移指南也说部分场景 WebGL 更快。为了切换成本低：只用标准材质和少量自定义着色，不依赖只有一边能用的后处理 | —                                                                         |
+| 状态       | **zustand**（游戏/界面状态）+ **TanStack Query**（REST 数据：記憶帳、结局、清单）                                                                                                  | zustand 能在 R3F 渲染循环外直接读写，不触发 React 重渲染；TanStack Query 管缓存、重试、失效                                                                                                                                                    | Redux：样板多；XState：不用，语音状态由 store 里的事实推出（见 7.6，F-1） |
+| 路由       | 轻量路由（≤ 5KB）                                                                                                                                                                  | 只有 4 个屏幕，但结局卡要能用链接直达                                                                                                                                                                                                          | 大型路由框架                                                              |
+| 文字       | **全部 DOM**（字幕、对话、地图、記憶帳、结局卡）                                                                                                                                   | 日文字形多，WebGL 里要做 SDF 字库（几 MB）；DOM 天然支持 `<ruby>`（ふりがな P1）、读屏、复制、系统字体                                                                                                                                         | troika-three-text 等 WebGL 文字                                           |
+| 字体       | 正文用系统日文字体（Hiragino / Noto Sans JP）；标题和故事文字用一款明朝体，经 Google Fonts 按 unicode-range 分片只下用到的字                                                       | 日文字体完整版 5〜20MB，不能整包下                                                                                                                                                                                                             | 自托管完整字体                                                            |
+| 3D 资产    | Blender → glTF → **gltf-transform**：几何 **meshopt**，贴图 **KTX2**（颜色 ETC1S，法线 UASTC）                                                                                     | meshopt 实测 464KB → 183KB〔实测〕；KTX2 在显存里保持压缩，WebP 解码后按 RGBA 全尺寸占显存（原项目用 WebP 省了下载但没省显存）                                                                                                                 | Draco：解码器大、慢；WebP 贴图：显存不省                                  |
+| 移动与碰撞 | 每个场景在 Blender 里烘一张导航网格（navmesh），前端做寻路和贴地                                                                                                                   | 不需要物理引擎（Rapier wasm 约 1MB+）；角色只走路，不需要刚体                                                                                                                                                                                  | 物理引擎                                                                  |
+| 音频       | Web Audio + **AudioWorklet**（采集重采样、播放缓冲），无第三方库                                                                                                                   | 低延迟、可控、可打断                                                                                                                                                                                                                           | MediaRecorder：只能出压缩分片，延迟高；`<audio>` 流：打断和衔接差         |
+| 网络       | REST（一次性读写）+ **一条 WebSocket**（实时：语音、字幕、世界推送），和后端已对齐                                                                                                 | 见第 9、14 节                                                                                                                                                                                                                                  | WebRTC：Artifact 和部分 App 内浏览器不支持，服务端也更复杂                |
+| 可观测     | `web-vitals/attribution` + Long Animation Frames + 自定义指标（帧时间、语音延迟），批量发后端                                                                                      | 见第 11 节                                                                                                                                                                                                                                     | 第三方 RUM 脚本（INP 杀手、隐私）                                         |
+| 离线缓存   | **Service Worker** 预缓存带 hash 的静态资源（3D 分块、当前和下一个场景、字体分片）；API 不缓存                                                                                     | 页面被回收后重开不用再下 4MB 场景（S-024）。注意 Safari 对 7 天没访问的站点会清掉脚本可写的存储，缓存没了就退回网络下载                                                                                                                        | 只靠 HTTP 缓存：内存紧张时也会被清                                        |
+| 托管       | 静态资源和 API **同源**：外部负载均衡 + Cloud CDN，静态资源放 Cloud Storage，`/v1/*` 转发到 Cloud Run（Q-B7，和后端已对齐）。文件名带 hash、长缓存、预压缩 br；`index.html` 不缓存 | 同源才能用 Cookie 鉴权；避开原项目 no-store、不压缩的坑。部署先得到 zg 同意                                                                                                                                                                    | Firebase Hosting（和 API 不同源）                                         |
 
 ## 4. 架构
 
@@ -125,13 +125,13 @@ PRD 7.1 的「iPhone 12 级为底线、Pixel 6 级」我同意，补一条：日
 
 ## 5. 屏幕与组件
 
-| 屏幕 | 主要组件 | 说明 |
-|---|---|---|
-| 登录 | `InviteCodeForm` | 邀请码登录（S-020），只有一个输入框。任何 REST 返回 401 或 WebSocket 以 4001 关闭时回到这里，登录后回到原来的局 |
-| 封面 | `BookCover`、`StartButton`、`ContinueButton`、`MicPrimer` | 翻开书的开场；有进行中的局时显示「続きから」（S-024）。点「書をひらく」时：解锁音频（iOS 必须在点击里做），`navigator.audioSession.type = "playback"`（静音键开着也能听到），同时开始下载 3D 分块。麦克风说明 `MicPrimer` 不在封面，在第一次按说话键时出现（UX 7.3；文案说明不保存音频、「学習には使いません」：服务条款已核对可以写，S-059、api-contract 第 9 节） |
-| 选身份 | `RoleList`、`RoleCard` | 3 个身份（S-002）。玩家看介绍时，后台继续下载该身份起点场景 |
-| 世界 | 见下 | 主体 |
-| 结局 | `EndingStage`（3D 场景内演出）、`EndingCard`、`SaveCardButton`、`WorldEnding`、`CharacterEndings`、`YourEnding`、`ReplayAsOtherRole`、`BranchTree`（P1） | 结局三层（D-015）：世界的结局、7 个角色各自的结局（没被波及的只显示「原作どおり」）、你自己的结局。世界结局由这一局生成，不是固定几种（S-031），所以标题长短不定，版式要能自适应。结局卡（称号、去向、影响最深的 1〜3 个角色的结局（S-076）、一行「和原作的不同」、插画）用 DOM 显示；「保存图片」是 P0（S-026），做法见 10.5。不登录也能看的分享链接是 P1，邀请码阶段不开放，第一版不做 |
+| 屏幕   | 主要组件                                                                                                                                                 | 说明                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 登录   | `InviteCodeForm`                                                                                                                                         | 邀请码登录（S-020），只有一个输入框。任何 REST 返回 401 或 WebSocket 以 4001 关闭时回到这里，登录后回到原来的局                                                                                                                                                                                                                                                                          |
+| 封面   | `BookCover`、`StartButton`、`ContinueButton`、`MicPrimer`                                                                                                | 翻开书的开场；有进行中的局时显示「続きから」（S-024）。点「書をひらく」时：解锁音频（iOS 必须在点击里做），`navigator.audioSession.type = "playback"`（静音键开着也能听到），同时开始下载 3D 分块。麦克风说明 `MicPrimer` 不在封面，在第一次按说话键时出现（UX 7.3；文案说明不保存音频、「学習には使いません」：服务条款已核对可以写，S-059、api-contract 第 9 节）                      |
+| 选身份 | `RoleList`、`RoleCard`                                                                                                                                   | 3 个身份（S-002）。玩家看介绍时，后台继续下载该身份起点场景                                                                                                                                                                                                                                                                                                                              |
+| 世界   | 见下                                                                                                                                                     | 主体                                                                                                                                                                                                                                                                                                                                                                                     |
+| 结局   | `EndingStage`（3D 场景内演出）、`EndingCard`、`SaveCardButton`、`WorldEnding`、`CharacterEndings`、`YourEnding`、`ReplayAsOtherRole`、`BranchTree`（P1） | 结局三层（D-015）：世界的结局、7 个角色各自的结局（没被波及的只显示「原作どおり」）、你自己的结局。世界结局由这一局生成，不是固定几种（S-031），所以标题长短不定，版式要能自适应。结局卡（称号、去向、影响最深的 1〜3 个角色的结局（S-076）、一行「和原作的不同」、插画）用 DOM 显示；「保存图片」是 P0（S-026），做法见 10.5。不登录也能看的分享链接是 P1，邀请码阶段不开放，第一版不做 |
 
 世界屏幕的组件树（草案，名字以 UX 线框为准）：
 
@@ -173,61 +173,104 @@ PRD 7.1 的「iPhone 12 级为底线、Pixel 6 级」我同意，补一条：日
 ```ts
 // 世界：只由网络层写入，内容来自服务端（字段名跟 api-contract v0.3.6；位置点是 spot）
 type WorldStore = {
-  playthroughId: string;                  // pt_…
-  lastSeq: number;                        // 已应用到哪个 seq（补拉、重连用）
-  actId: string;                          // S-004
-  sceneId: SceneId;                       // 当前场景（前端 ID，见 8.1）
-  clock: { t: number; tLabel: string; deadlineT: number; minutesToDeadline: number };  // S-005、S-021：只随事件推进；界面不显示刻数（S-037），只动太阳和太阳带的标记
-  deadline: { shown: boolean; line?: string };          // 立约（beat.05）之后一直显示（S-049 ④）
-  forecast: { melosEtaT: number; beforeDeadline: boolean } | null;   // 只在约定之后给（防剧透），太阳带上的菱形
+  playthroughId: string; // pt_…
+  lastSeq: number; // 已应用到哪个 seq（补拉、重连用）
+  actId: string; // S-004
+  sceneId: SceneId; // 当前场景（前端 ID，见 8.1）
+  clock: {
+    t: number;
+    tLabel: string;
+    deadlineT: number;
+    minutesToDeadline: number;
+  }; // S-005、S-021：只随事件推进；界面不显示刻数（S-037），只动太阳和太阳带的标记
+  deadline: { shown: boolean; line?: string }; // 立约（beat.05）之后一直显示（S-049 ④）
+  forecast: { melosEtaT: number; beforeDeadline: boolean } | null; // 只在约定之后给（防剧透），太阳带上的菱形
   player: { roleId: string; place: string; spot?: string };
-  places: Record<string, { enabled: boolean; reason?: string }>;   // enabled: false 时提前挡路，reason 是故事里的一句说明
-  characters: Record<CharId, {
-    place: string;                        // 世界模型 place ID
-    spot?: string;                        // 场景里的位置点（服务端说「在喷泉边」，前端查坐标）
-    activity: 'idle' | 'walk' | 'talk' | 'work' | 'sleep' | 'run' | 'absent' | string;  // 不认识的按 idle
-    approach?: boolean;                   // 服务端要这个角色走过来找玩家（8.6）
-    talkable: boolean;
-    relationLabel?: string;               // 关系的文字，5 档、按 trust 区间（contracts 第 4 节），服务端给，前端不自己拼；还没有关系时省略
-    relationLevel?: 1 | 2 | 3 | 4 | 5;    // 記憶帳的 5 格刻度（api-contract 2.3）
-  }>;
-  interactables: { id: string; kind: string; spot: string; label: string; enabled: boolean; estimatedMinutes: 0 }[];   // 調べる不花时间（S-038）
-  actions: { actionId: string; kind: string; target: string; label: string; enabled: boolean;
-             estimatedMinutes: number;                      // 第一〜三幕按钮上「（15分ほど）」
-             melos: 'delay' | 'hasten' | null;              // 第四幕：这个动作对梅洛斯的影响
-             melosMinutes: number | null; melosInTime: boolean | null }[];   // 本局此刻的实际值（S-066，9.3）
-  pending: { reveal: unknown; confirm: unknown; actEnd: unknown; safetyPause: boolean; approach: unknown };   // 续玩时没处理完的画面（9.5，api-contract 第 4 节）
-  events: ClientEvent[];                  // 已提交事件的玩家可见投影（9.2）
-  pendingReveal?: string;                 // 待展示的连锁反应 revealId
+  places: Record<string, { enabled: boolean; reason?: string }>; // enabled: false 时提前挡路，reason 是故事里的一句说明
+  characters: Record<
+    CharId,
+    {
+      place: string; // 世界模型 place ID
+      spot?: string; // 场景里的位置点（服务端说「在喷泉边」，前端查坐标）
+      activity:
+        "idle" | "walk" | "talk" | "work" | "sleep" | "run" | "absent" | string; // 不认识的按 idle
+      approach?: boolean; // 服务端要这个角色走过来找玩家（8.6）
+      talkable: boolean;
+      relationLabel?: string; // 关系的文字，5 档、按 trust 区间（contracts 第 4 节），服务端给，前端不自己拼；还没有关系时省略
+      relationLevel?: 1 | 2 | 3 | 4 | 5; // 記憶帳的 5 格刻度（api-contract 2.3）
+    }
+  >;
+  interactables: {
+    id: string;
+    kind: string;
+    spot: string;
+    label: string;
+    enabled: boolean;
+    estimatedMinutes: 0;
+  }[]; // 調べる不花时间（S-038）
+  actions: {
+    actionId: string;
+    kind: string;
+    target: string;
+    label: string;
+    enabled: boolean;
+    estimatedMinutes: number; // 第一〜三幕按钮上「（15分ほど）」
+    melos: "delay" | "hasten" | null; // 第四幕：这个动作对梅洛斯的影响
+    melosMinutes: number | null;
+    melosInTime: boolean | null;
+  }[]; // 本局此刻的实际值（S-066，9.3）
+  pending: {
+    reveal: unknown;
+    confirm: unknown;
+    actEnd: unknown;
+    safetyPause: boolean;
+    approach: unknown;
+  }; // 续玩时没处理完的画面（9.5，api-contract 第 4 节）
+  events: ClientEvent[]; // 已提交事件的玩家可见投影（9.2）
+  pendingReveal?: string; // 待展示的连锁反应 revealId
   voice: { enabled: boolean; degraded: boolean };
-  ending?: { status: 'started' | 'ready'; endingId?: string };
+  ending?: { status: "started" | "ready"; endingId?: string };
 };
 
 // 玩家：前端自己维护（place 变化时上报，见 9.4）
 type PlayerStore = {
   roleId: string;
-  place: string; spot?: string;
-  pos: [number, number, number]; heading: number;
-  nearCharacter?: CharId;                 // 最近的可对话角色（发 near 的对象，见 7.1）
-  focusCharacter?: CharId;                // 正在对话的角色（发了 focus）
+  place: string;
+  spot?: string;
+  pos: [number, number, number];
+  heading: number;
+  nearCharacter?: CharId; // 最近的可对话角色（发 near 的对象，见 7.1）
+  focusCharacter?: CharId; // 正在对话的角色（发了 focus）
 };
 
 // 语音：音频引擎和网络层写入
 type VoiceStore = {
-  state: VoiceState;                      // 7.6 的状态机
-  inputMode: 'voice' | 'text';
-  session: { character?: CharId; status: 'none' | 'preparing' | 'ready'; etaMs?: number };
-  turn?: { turnId: string; turnSeq: number; phase: 'listening' | 'waiting' | 'speaking' | 'done' | 'settled' };
-  nextTurnSeq: number;                    // 每条连接从 1 开始数；服务端发起的轮次最高位为 1，不会撞号（api-contract 3.1）
-  subtitle: { player?: string; character?: string; source?: 'live' | 'script' | 'fallback' };   // 按句显示；source 决定标「書き起こし」（7.5）
-  retellOpen: boolean;                    // 「言い直す」按钮：turn_complete 后出现，收到这一轮的 turn_settled 收起（7.5）
-  micPermission: 'unknown' | 'prompt' | 'granted' | 'denied';
+  state: VoiceState; // 7.6 的状态机
+  inputMode: "voice" | "text";
+  session: {
+    character?: CharId;
+    status: "none" | "preparing" | "ready";
+    etaMs?: number;
+  };
+  turn?: {
+    turnId: string;
+    turnSeq: number;
+    phase: "listening" | "waiting" | "speaking" | "done" | "settled";
+  };
+  nextTurnSeq: number; // 每条连接从 1 开始数；服务端发起的轮次最高位为 1，不会撞号（api-contract 3.1）
+  subtitle: {
+    player?: string;
+    character?: string;
+    source?: "live" | "script" | "fallback";
+  }; // 按句显示；source 决定标「書き起こし」（7.5）
+  retellOpen: boolean; // 「言い直す」按钮：turn_complete 后出现，收到这一轮的 turn_settled 收起（7.5）
+  micPermission: "unknown" | "prompt" | "granted" | "denied";
 };
 
 // 界面
 type UiStore = {
-  overlay?: 'memory' | 'chain' | 'actEnd' | 'settings';
-  quality: 'high' | 'mid' | 'low';        // 自适应画质（10.3）
+  overlay?: "memory" | "chain" | "actEnd" | "settings";
+  quality: "high" | "mid" | "low"; // 自适应画质（10.3）
   reducedMotion: boolean;
 };
 ```
@@ -277,15 +320,15 @@ REST 数据（記憶帳列表、结局详情、书的清单）用 TanStack Query
 
 ### 7.4 iOS Safari 的坑和对策
 
-| 问题 | 对策 | 来源 / 状态 |
-|---|---|---|
-| 音频必须在用户点击里解锁；静音键开着时网页声音默认被静音 | 封面「書をひらく」那一下点击里：同步 `resume()` AudioContext、播一段静音，并设 `navigator.audioSession.type = "playback"`（静音键开着也能出声）。进入对话拿麦克风时切到 `play-and-record`，释放麦克风时切回 `playback`；切换会不会让声音断一下要 S2 测 | 公认行为；Audio Session API〔待 S2〕 |
-| 长按说话按钮触发选字、放大镜、菜单；按住时被系统当成滚动而中断 | 说话键和 3D 画布设 `touch-action:none`（只作用在这两个元素上，不影响整页缩放），其他界面保持默认；按钮上 `-webkit-touch-callout:none`、`user-select:none`，拦截 `contextmenu`，只用 pointer 事件并 `setPointerCapture`，这样上滑 60px 取消也能收到移动。设置里可改「点一下开始、再点一下发送」 | S1 已用同样写法；UX 7.1 |
+| 问题                                                                                                                                                                                                                                          | 对策                                                                                                                                                                                                                                                                                                                                                                                                 | 来源 / 状态                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| 音频必须在用户点击里解锁；静音键开着时网页声音默认被静音                                                                                                                                                                                      | 封面「書をひらく」那一下点击里：同步 `resume()` AudioContext、播一段静音，并设 `navigator.audioSession.type = "playback"`（静音键开着也能出声）。进入对话拿麦克风时切到 `play-and-record`，释放麦克风时切回 `playback`；切换会不会让声音断一下要 S2 测                                                                                                                                               | 公认行为；Audio Session API〔待 S2〕                |
+| 长按说话按钮触发选字、放大镜、菜单；按住时被系统当成滚动而中断                                                                                                                                                                                | 说话键和 3D 画布设 `touch-action:none`（只作用在这两个元素上，不影响整页缩放），其他界面保持默认；按钮上 `-webkit-touch-callout:none`、`user-select:none`，拦截 `contextmenu`，只用 pointer 事件并 `setPointerCapture`，这样上滑 60px 取消也能收到移动。设置里可改「点一下开始、再点一下发送」                                                                                                       | S1 已用同样写法；UX 7.1                             |
 | 打开麦克风后音频路由改变：蓝牙耳机（AirPods 和其他品牌都一样）从高音质 A2DP 切到 HFP（单声道 8〜16kHz，非 Apple 耳机多是 8kHz 窄带），反复开关会反复切换、甚至断流。**主用户的场景是「在家、睡前、戴耳机」（S-022），这条是主路径，不是边角** | **只在对话期间**设 `navigator.audioSession.type = 'play-and-record'`，离开对话就切回 `playback`（UX 评审）：走动、看地图、幕切换、结局演出都必须是正常音质，结局是整局声音最该好听的时刻。对话之间用 `track.enabled = false` 静音。S2 在 AirPods 上实测进出对话时的切换卡顿（含 iOS 26 的 AirPods 高音质录音模式在 Safari 里是否生效）；卡顿不能接受时，退路是「每段对话取得一次」，不是「整局常开」 | WebKit 16.4 起的 Audio Session API；〔待 spike S2〕 |
-| 麦克风常开时 iOS 状态栏一直显示橙色点，玩家可能觉得被监听 | **F-3 暂定按 UX 7.2**：点人物（或人物走过来、开口之前）时拿麦克风，对话之间 `track.enabled = false`，离开对话 2 分钟或幕末释放；拿麦克风要早于人物开口，因为切换路由的那一下正在播的声音可能断。S2 测：① iOS 26 / 27 重新拿会不会再弹授权（会就整局保持，并在说明里告诉玩家）② AirPods 进出对话时的切换卡顿 ③ 外放时开麦克风音量变小、走听筒 | UX 7.2〔待 S2〕 |
-| iOS 26.3〜26.6 的 audiomxd 崩溃后 getUserMedia 永久失败（NotAllowedError），同页重试无效 | 识别这个错误，提示重新载入或改用文字输入；WebKit 已于 2026-09-08 修复（P1） | WebKit bug 319706 |
-| 静音键、来电、Siri 打断音频 | 监听 `audioSession` 的 `statechange` 和 AudioContext 的 `statechange`，被打断时暂停并提示 | — |
-| App 内置浏览器（LINE 等）可能不允许麦克风 | UA 检测 + 实际 getUserMedia 结果双重判断；提示用 Safari 打开，文字输入可以玩通 | 〔待 spike S2〕 |
+| 麦克风常开时 iOS 状态栏一直显示橙色点，玩家可能觉得被监听                                                                                                                                                                                     | **F-3 暂定按 UX 7.2**：点人物（或人物走过来、开口之前）时拿麦克风，对话之间 `track.enabled = false`，离开对话 2 分钟或幕末释放；拿麦克风要早于人物开口，因为切换路由的那一下正在播的声音可能断。S2 测：① iOS 26 / 27 重新拿会不会再弹授权（会就整局保持，并在说明里告诉玩家）② AirPods 进出对话时的切换卡顿 ③ 外放时开麦克风音量变小、走听筒                                                         | UX 7.2〔待 S2〕                                     |
+| iOS 26.3〜26.6 的 audiomxd 崩溃后 getUserMedia 永久失败（NotAllowedError），同页重试无效                                                                                                                                                      | 识别这个错误，提示重新载入或改用文字输入；WebKit 已于 2026-09-08 修复（P1）                                                                                                                                                                                                                                                                                                                          | WebKit bug 319706                                   |
+| 静音键、来电、Siri 打断音频                                                                                                                                                                                                                   | 监听 `audioSession` 的 `statechange` 和 AudioContext 的 `statechange`，被打断时暂停并提示                                                                                                                                                                                                                                                                                                            | —                                                   |
+| App 内置浏览器（LINE 等）可能不允许麦克风                                                                                                                                                                                                     | UA 检测 + 实际 getUserMedia 结果双重判断；提示用 Safari 打开，文字输入可以玩通                                                                                                                                                                                                                                                                                                                       | 〔待 spike S2〕                                     |
 
 ### 7.5 字幕
 
@@ -293,7 +336,7 @@ REST 数据（記憶帳列表、结局详情、书的清单）用 TanStack Query
 - 角色字幕**跟着声音的进度出**，不提前出全句（UX 7.7，不剧透下半句）：每收到一段角色转写，记下当时播放缓冲排到的位置，播放走到那里才显示这一段。粒度是转写分片（几个字），不是逐字高亮。最多同时 2 行，停留到下一句或玩家点击。
 - **字幕从哪来（S-071，ux-design 7.7，api-contract 3.3 的 `source`）**：每轮人物恰好有一条定稿 `transcript { final: true, source }`。
   - `live`（几乎全部）：照上一条跟声音的分片出；定稿到了，替换这一轮已经出的部分，不重新播出现动画。
-  - `script`（原作里固定的台词、预录台词）：现在全部是预录（构建时生成，S-071 ②），manifest 里每句是 `{ url, text, durationMs }`（api-contract 2.1），不等转写。在「、」「。」处分段，第 k 段在播放走到「前 k 段字数 / 总字数 × 音频长度」时出，不提前出全句。原作原文标「原作のことば」（有 `Cite` 时），相槌不标。以后如果有服务端经 WebSocket 推的固定台词，`source: script` 的定稿会在第一个音频包之前到（api-contract 3.3）；音频总长在 `turn_complete` 前取「已收到的音频长度」和「字数 ÷ 每秒 6 字」里大的那个。
+  - `script`（原作里固定的台词、预录台词）：现在全部是预录（构建时生成，S-071 ②），manifest 里每句是 `{ url, text, durationMs }`（api-contract 2.1），不等转写。在「、」「。」处分段，第 k 段在播放走到「前 k 段字数 / 总字数 × 音频长度」时出，不提前出全句。字幕上都不标来源（2027-01-01，UX 7.7）。以后如果有服务端经 WebSocket 推的固定台词，`source: script` 的定稿会在第一个音频包之前到（api-contract 3.3）；音频总长在 `turn_complete` 前取「已收到的音频长度」和「字数 ÷ 每秒 6 字」里大的那个。
   - `fallback`（补转写，约 1% 以下）：整句一次出，人物名那一行右边标「書き起こし」：和「原作のことば」同一个位置、同样式（界面黑体 11px、`ink-2`），不加框、不能点；读屏先读「書き起こし」再读句子。两个标不会同时出现。
   - 声音播完还没收到定稿：文字行出灰色「……」（`ink-2`，静止的，不是思考时跳动的三个点）。收到 `{final: true, text: null}` 时改成「（字幕を出せませんでした）」，不让人物重说。保险：`turn_complete` 后 8 秒还没有定稿（消息丢了），也按 `text: null` 处理。
   - 玩家已经按下说话键或发出文字以后才到的定稿，不插回字幕区（只换掉本地记录里这一轮的文字）。
@@ -306,41 +349,41 @@ REST 数据（記憶帳列表、结局详情、书的清单）用 TanStack Query
   - 太晚（叙事者已提交）时服务端回 `turn_retract_result { status: "too_late" }`：不播声音，前端自己从文案表出一行叙事（地の文）「……もう伝わってしまった。」（ux-design 7.6，api-contract v0.3.8；和 `narration` 同样式，服务端不另发字幕），世界里的结果不撤销。
 - **识别文字一键改正（S-025、UX 7.6）**：松手后玩家自己的字幕可以点一下，弹出预填好识别结果的输入框，改完发送。在作废窗口内（这一轮还没在世界里生效之前）= `turn_retract` + 改好的文字作为新的一轮，叙事者只看到改对的那句；窗口外 = 只发新的一轮。送回模型的方式已定（api-contract 3.6）：窗口内发 `turn_retract` 作废原来这一轮，再发 `text { via: "correction", replaces }` 作为新的一轮，服务端重建会话，叙事者只看到改正后的话。超出窗口就不能改正，按钮收起。
 - ふりがな（F-11，UX 13）：第一版给专有名词和难读词（邪智暴虐、身代わり等）注音，每个场景第一次出现时加。做法：manifest 带一个小词表（几十个词和读音，读音来自世界模型，内容请数据工程出），前端在字幕里做最长匹配，每个场景第一次出现时包 `<ruby>`；不需要分词器，也不需要后端给每句加标注。全部汉字的注音开关是 P1。
-- 原作原文照搬的句子右上标「原作のことば」，点开看出处（UX 7.7，数据的 `Cite`）。
+- 原作原文照搬的句子在地图页的节拍详情里用「原作のことば」引出（UX 7.7，数据的 `Cite`）；字幕上不标（2027-01-01）。
 
 ### 7.6 语音状态机（名字和画面按 UX 7.4）
 
 实现上不另放一台状态机：说话键显示哪个状态，由 store 里已有的事实（连接、出戏卡、回到前台、麦克风、和人物的会话、按住没有、这一轮到了哪一步）用一个纯函数推出来（`voice/state.ts`），表里每一行是一个单元测试。`interrupted` 和 `cancelled` 是一瞬间，不是停留的状态：前者留下带「——」的那句，后者留下划掉的那句（F-1）。
 
-| 状态 | 什么时候 | 前端要做的 |
-|---|---|---|
-| `mic-unknown` | 还没问过麦克风 | 正常对话；说话键显示「押して話す」 |
-| `primer` | 第一次按说话键 | 显示麦克风说明（UX 7.3）；玩家点「マイクを使う」时在这一下点击里 `getUserMedia`，点「文字で話す」则说话键换成键盘键。这一次按下不录音 |
-| `denied` / `unavailable` | 被拒、没有设备、App 内浏览器、audiomxd 故障 | 说话键换成键盘键；输入框成为主入口；出错文案按 UX 第 12 节 |
-| `preparing` | `session_preparing`（换人、记忆删除后重建、重连，通常 ≤ 1 秒） | 人物转身、吸气；按钮可按，按下先本地缓存整段（≤ 15 秒）；2 秒还没好显示「準備しています」 |
-| `idle` | 轮到玩家说 | 字幕停在人物最后一句；人物等待的小动作 |
-| `listening` | 按住中 | 「聞いています」，外圈随音量；自己的话实时出现在字幕区；上滑 60px 变「指を離すと取り消し」 |
-| `thinking` | 松手后、人物还没出声 | 等待阶梯（7.8）；可以再按（= 打断式重说） |
-| `speaking` | 人物出声 | 字幕跟声音进度出；嘴型；按下即打断 |
-| `interrupted` | 玩家打断了人物 | 本地 ≤ 50ms 停播，字幕断处加「——」，进入 `listening` |
-| `cancelled` | 上滑取消、误触、思考中点「取り消す」 | 自己那行字幕变淡、划掉；发 `turn_retract`；回到 `idle` |
-| `no-response` | 6 秒没有声音，或服务端告诉前端这一轮不会有声音 | 出候选「もう一度話す」「文字で送る」；12 秒时作废（`turn_retract`）并播这个人物预录的「听不清」第 1 句（ux-design 16.2，api-contract 3.6 第 5 条） |
-| `confirming` | 服务端发来意图确认（`confirm`，UX U-4） | 人物反问，下方二选一按钮发 `confirm_answer`；玩家用声音回答时照常发一轮语音，由后端判断 |
-| `degraded` | 收到 `degraded` | 说话键换成键盘键，字幕代替声音，告诉玩家现在是文字 |
-| `paused` | 收到 `safety_pause`（S-043、S-069） | 人物声音 0.2 秒淡出、丢掉没播的；压暗后出全屏出戏卡；说话键不可用。步骤见第 12 节 |
-| `reconnecting` | 网络断开 | 顶部「つながり直しています」；场景照常能走；说话键不可用 |
-| `suspended` | 切到后台回来，声音需要一次点击才能恢复（9.5） | 「タップして続ける」 |
+| 状态                     | 什么时候                                                       | 前端要做的                                                                                                                                         |
+| ------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mic-unknown`            | 还没问过麦克风                                                 | 正常对话；说话键显示「押して話す」                                                                                                                 |
+| `primer`                 | 第一次按说话键                                                 | 显示麦克风说明（UX 7.3）；玩家点「マイクを使う」时在这一下点击里 `getUserMedia`，点「文字で話す」则说话键换成键盘键。这一次按下不录音              |
+| `denied` / `unavailable` | 被拒、没有设备、App 内浏览器、audiomxd 故障                    | 说话键换成键盘键；输入框成为主入口；出错文案按 UX 第 12 节                                                                                         |
+| `preparing`              | `session_preparing`（换人、记忆删除后重建、重连，通常 ≤ 1 秒） | 人物转身、吸气；按钮可按，按下先本地缓存整段（≤ 15 秒）；2 秒还没好显示「準備しています」                                                          |
+| `idle`                   | 轮到玩家说                                                     | 字幕停在人物最后一句；人物等待的小动作                                                                                                             |
+| `listening`              | 按住中                                                         | 「聞いています」，外圈随音量；自己的话实时出现在字幕区；上滑 60px 变「指を離すと取り消し」                                                         |
+| `thinking`               | 松手后、人物还没出声                                           | 等待阶梯（7.8）；可以再按（= 打断式重说）                                                                                                          |
+| `speaking`               | 人物出声                                                       | 字幕跟声音进度出；嘴型；按下即打断                                                                                                                 |
+| `interrupted`            | 玩家打断了人物                                                 | 本地 ≤ 50ms 停播，字幕断处加「——」，进入 `listening`                                                                                               |
+| `cancelled`              | 上滑取消、误触、思考中点「取り消す」                           | 自己那行字幕变淡、划掉；发 `turn_retract`；回到 `idle`                                                                                             |
+| `no-response`            | 6 秒没有声音，或服务端告诉前端这一轮不会有声音                 | 出候选「もう一度話す」「文字で送る」；12 秒时作废（`turn_retract`）并播这个人物预录的「听不清」第 1 句（ux-design 16.2，api-contract 3.6 第 5 条） |
+| `confirming`             | 服务端发来意图确认（`confirm`，UX U-4）                        | 人物反问，下方二选一按钮发 `confirm_answer`；玩家用声音回答时照常发一轮语音，由后端判断                                                            |
+| `degraded`               | 收到 `degraded`                                                | 说话键换成键盘键，字幕代替声音，告诉玩家现在是文字                                                                                                 |
+| `paused`                 | 收到 `safety_pause`（S-043、S-069）                            | 人物声音 0.2 秒淡出、丢掉没播的；压暗后出全屏出戏卡；说话键不可用。步骤见第 12 节                                                                  |
+| `reconnecting`           | 网络断开                                                       | 顶部「つながり直しています」；场景照常能走；说话键不可用                                                                                           |
+| `suspended`              | 切到后台回来，声音需要一次点击才能恢复（9.5）                  | 「タップして続ける」                                                                                                                               |
 
 输入框不属于这个状态机：除了 `reconnecting` 期间先暂存、连上再发，任何状态下都能打字；打开键盘不打断人物，发出文字才打断。
 
 ### 7.7 延迟预算（松手到角色出声：验收线 p50 ≤ 1.8s、目标 1.5s，p95 ≤ 3s，S-017）
 
-| 段 | 预算 | 负责 |
-|---|---|---|
-| 前端发出最后一包 + `activity_end` | ≤ 50ms（〔实测〕按下到第一包上行中位 7ms、最大 21ms） | 前端 |
-| 手机 → Cloud Run（东京）| ≤ 50ms（4G）（〔实测〕往返中位 91ms、32〜387ms，单程约一半） | 后端 |
-| 网关 → Gemini Live（只有美国、欧洲端点）→ 第一个音频包 | 目标中位数 ≤ 1.2〜1.3s（〔实测〕代理松手到首音中位 924ms、p95 1081ms） | 后端 |
-| 第一个音频包 → 出声（抖动缓冲） | ≤ 120ms；跨太平洋抖动大时缓冲在 60〜150ms 间自适应（〔实测〕中位 0ms、最大 62ms，测试页没有加缓冲，30 轮里没有断音记录） | 前端 |
+| 段                                                     | 预算                                                                                                                     | 负责 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ---- |
+| 前端发出最后一包 + `activity_end`                      | ≤ 50ms（〔实测〕按下到第一包上行中位 7ms、最大 21ms）                                                                    | 前端 |
+| 手机 → Cloud Run（东京）                               | ≤ 50ms（4G）（〔实测〕往返中位 91ms、32〜387ms，单程约一半）                                                             | 后端 |
+| 网关 → Gemini Live（只有美国、欧洲端点）→ 第一个音频包 | 目标中位数 ≤ 1.2〜1.3s（〔实测〕代理松手到首音中位 924ms、p95 1081ms）                                                   | 后端 |
+| 第一个音频包 → 出声（抖动缓冲）                        | ≤ 120ms；跨太平洋抖动大时缓冲在 60〜150ms 间自适应（〔实测〕中位 0ms、最大 62ms，测试页没有加缓冲，30 轮里没有断音记录） | 前端 |
 
 前端上报 `clientReleaseToAudibleMs`，和 `turn_complete.metrics.serverReleaseToFirstAudioMs` 按 `turnId` 对齐，能看出慢在哪一段。
 
@@ -350,14 +393,14 @@ REST 数据（記憶帳列表、结局详情、书的清单）用 TanStack Query
 
 ### 7.8 等待阶梯（UX 7.5，S-017 的具体做法）
 
-| 松开后 | 发生什么 | 前端怎么做 |
-|---|---|---|
-| 0〜0.2 秒 | 人物抬眼、轻轻点头 | 本地动画，松手的同一帧开始 |
-| ≤ 0.3 秒 | 头上「…」，说话键变「考えています」 | 本地（S-017） |
+| 松开后         | 发生什么                                                                   | 前端怎么做                                                                                                                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0〜0.2 秒      | 人物抬眼、轻轻点头                                                         | 本地动画，松手的同一帧开始                                                                                                                                                                                                    |
+| ≤ 0.3 秒       | 头上「…」，说话键变「考えています」                                        | 本地（S-017）                                                                                                                                                                                                                 |
 | 0.7 秒仍无声音 | 播这个人物的一句预录相槌（≤ 0.5 秒），同一局不连续用同一句，最多每两轮一次 | 场景加载时把在场人物的预录音频下载并解码好（每人相槌 3 句、听不清 2 句、等一下 1 句，AAC，URL 来自 manifest，后端用同一声音预生成）；真回答到了要等相槌播完（最多晚 0.6 秒：相槌文件含头尾留白不超过 0.6 秒，ux-design 16.2） |
-| 3 秒 | 思考的动作 | 本地动画 |
-| 6 秒 | 候选「もう一度話す」「文字で送る」 | 进 `no-response`；服务端如果提前告诉这一轮不会有声音，就立刻进 |
-| 12 秒 | 这一轮作废，不花故事时间，人物用预录的话接住 | 发 `turn_retract`，播这个人物预录的「听不清」第 1 句（每个人物不同，见 ux-design 16.2；例：老爺「……すまぬ、耳が遠うてな。」） |
+| 3 秒           | 思考的动作                                                                 | 本地动画                                                                                                                                                                                                                      |
+| 6 秒           | 候选「もう一度話す」「文字で送る」                                         | 进 `no-response`；服务端如果提前告诉这一轮不会有声音，就立刻进                                                                                                                                                                |
+| 12 秒          | 这一轮作废，不花故事时间，人物用预录的话接住                               | 发 `turn_retract`，播这个人物预录的「听不清」第 1 句（每个人物不同，见 ux-design 16.2；例：老爺「……すまぬ、耳が遠うてな。」）                                                                                                 |
 
 遥测同时记「第一个音频包到达」和「真正出声」，相槌造成的延迟单独看得出来。
 
@@ -365,16 +408,16 @@ REST 数据（記憶帳列表、结局详情、书的清单）用 TanStack Query
 
 ### 8.1 场景 ID（`Place.sceneRef`，数据工程已写进世界模型 1.0.0-draft.2）
 
-| sceneId | 场景（S-001） | 包含的地点（以 `world.json` 为准） |
-|---|---|---|
-| `scene.syracuse-square` | 锡拉库萨的大路与广场；第 3 天日落时同一场景换布景变刑场 | `place.syracuse-square`、`place.stonemason-workshop`（石工的仕事场，广场一角）、`place.execution-ground` |
-| `scene.castle-throne` | 王城·王座之间 | `place.castle` |
-| `scene.village` | 梅洛斯的村子（家、羊舍、花婿家、婚礼） | `place.village`、`place.melos-home`、`place.groom-house` |
-| `scene.road-river` | 归途・河与桥（第二幕桥在、第四幕被冲走，按 `var.bridge` 换包，S-081 ④） | `place.river` |
-| `scene.road-pass` | 归途・山口 | `place.mountain-pass` |
-| `scene.road-spring` | 归途・草原和泉水 | `place.spring` |
-| `scene.road-field` | 归途・往城里的野路（整段是跑） | `place.road-to-city` |
-| （第一版不做） | — | `place.neighbor-village`（`sceneRef` 为空：玩家不能停留，经过或在那里发生的事由叙事者用一两句旁白交代，前端显示字幕并播旁白音） |
+| sceneId                 | 场景（S-001）                                                           | 包含的地点（以 `world.json` 为准）                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `scene.syracuse-square` | 锡拉库萨的大路与广场；第 3 天日落时同一场景换布景变刑场                 | `place.syracuse-square`、`place.stonemason-workshop`（石工的仕事场，广场一角）、`place.execution-ground`                        |
+| `scene.castle-throne`   | 王城·王座之间                                                           | `place.castle`                                                                                                                  |
+| `scene.village`         | 梅洛斯的村子（家、羊舍、花婿家、婚礼）                                  | `place.village`、`place.melos-home`、`place.groom-house`                                                                        |
+| `scene.road-river`      | 归途・河与桥（第二幕桥在、第四幕被冲走，按 `var.bridge` 换包，S-081 ④） | `place.river`                                                                                                                   |
+| `scene.road-pass`       | 归途・山口                                                              | `place.mountain-pass`                                                                                                           |
+| `scene.road-spring`     | 归途・草原和泉水                                                        | `place.spring`                                                                                                                  |
+| `scene.road-field`      | 归途・往城里的野路（整段是跑）                                          | `place.road-to-city`                                                                                                            |
+| （第一版不做）          | —                                                                       | `place.neighbor-village`（`sceneRef` 为空：玩家不能停留，经过或在那里发生的事由叙事者用一两句旁白交代，前端显示字幕并播旁白音） |
 
 一个场景里有多个地点。服务端说角色在哪个 `place` 的哪个 `spot`（位置点名），前端在场景文件里查到坐标。位置点不叫 `anchor`，因为世界模型里 `anchors` 是「故事锚点」（R1），见前端评审第 2 条。
 
@@ -399,12 +442,12 @@ REST 数据（記憶帳列表、结局详情、书的清单）用 TanStack Query
 
 **两种走动，分开处理**
 
-| | 故事走动 | 表演走动 |
-|---|---|---|
-| 谁决定 | 服务端（叙事者的 `commit.patch.characters` 改了角色的 `place` / `spot`） | 前端自己 |
-| 例子 | メロス 冲出广场；セリヌンティウス 被带去王城；老人走到喷泉边找年轻人 | 在自己的位置点附近踱步、转身、看向走过的玩家、和旁边的人「说话」的动作 |
-| 有没有故事意义 | 有，算数 | 没有，只是让世界看起来活着 |
-| 为什么需要 | 故事变化要看得见 | 时钟不随真实时间走（S-021），玩家不开口时世界不会推进；没有表演走动，角色就像站桩 |
+|                | 故事走动                                                                 | 表演走动                                                                          |
+| -------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 谁决定         | 服务端（叙事者的 `commit.patch.characters` 改了角色的 `place` / `spot`） | 前端自己                                                                          |
+| 例子           | メロス 冲出广场；セリヌンティウス 被带去王城；老人走到喷泉边找年轻人     | 在自己的位置点附近踱步、转身、看向走过的玩家、和旁边的人「说话」的动作            |
+| 有没有故事意义 | 有，算数                                                                 | 没有，只是让世界看起来活着                                                        |
+| 为什么需要     | 故事变化要看得见                                                         | 时钟不随真实时间走（S-021），玩家不开口时世界不会推进；没有表演走动，角色就像站桩 |
 
 表演走动只在角色当前地点的一个小范围里，不会走进别的地点，也不会走到玩家身边去，避免玩家误以为发生了什么。
 
@@ -425,13 +468,13 @@ REST 数据（記憶帳列表、结局详情、书的清单）用 TanStack Query
 
 **性能和代价**
 
-| 项 | 7 个角色同时走动时 | 说明 |
-|---|---|---|
-| CPU：动画混合 | 约 0.5〜1ms / 帧（底线机，估算） | 每个角色约 60 根骨骼、两段动画交叉淡入淡出；25m 外降到 15 次/秒更新，画面外只更新位置不更新动画 |
-| CPU：寻路、避让 | 约 0.1ms / 帧 | 只在目标改变时算路径；角色之间用简单的分离力避免重叠（≤ 12 个角色，两两比较 144 次），不需要导航群体库（recast 的 wasm 约几百 KB） |
-| GPU：蒙皮和阴影 | 7 × 8k 三角形 × 2（含阴影）≈ 11 万三角形，28 个 draw call | 在 300k 三角形、120 draw call 的预算内 |
-| 网络 | 几乎为零 | 故事走动只在叙事者提交时推；表演走动在前端 |
-| 包体积 | 寻路约 10KB；没有新的 wasm | — |
+| 项              | 7 个角色同时走动时                                        | 说明                                                                                                                               |
+| --------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| CPU：动画混合   | 约 0.5〜1ms / 帧（底线机，估算）                          | 每个角色约 60 根骨骼、两段动画交叉淡入淡出；25m 外降到 15 次/秒更新，画面外只更新位置不更新动画                                    |
+| CPU：寻路、避让 | 约 0.1ms / 帧                                             | 只在目标改变时算路径；角色之间用简单的分离力避免重叠（≤ 12 个角色，两两比较 144 次），不需要导航群体库（recast 的 wasm 约几百 KB） |
+| GPU：蒙皮和阴影 | 7 × 8k 三角形 × 2（含阴影）≈ 11 万三角形，28 个 draw call | 在 300k 三角形、120 draw call 的预算内                                                                                             |
+| 网络            | 几乎为零                                                  | 故事走动只在叙事者提交时推；表演走动在前端                                                                                         |
+| 包体积          | 寻路约 10KB；没有新的 wasm                                | —                                                                                                                                  |
 
 S1 测试页里的「路人 6 / 12 / 24 人闲逛」测的正是这件事（示例机器人比正式角色多 6 倍 draw call，结果偏保守）。判断规则：iPhone 上 12 人闲逛 + 阴影在预算内，7 个角色自己走动就没有问题；如果超了，先砍阴影（低画质用圆形假阴影）和远处动画频率，不砍角色。
 
@@ -521,17 +564,17 @@ S1 测试页里的「路人 6 / 12 / 24 人闲逛」测的正是这件事（示�
 
 ### 10.1 预算
 
-| 项 | 预算 | 依据 |
-|---|---|---|
-| 首屏 JS（外壳） | ≤ 120KB（brotli） | 实测 React 19 + zustand 外壳 58KB |
-| 3D 分块 | ≤ 250KB（WebGL）；用 WebGPU 时 ≤ 380KB | 实测 209KB / 349KB |
-| 单个场景资源 | 环境 ≤ 10MB（几何 + 贴图 + 各时段光照图 + navmesh），其中进场包 ≤ 8MB；首次进入合计 ≤ 10MB；高档另外在后台下 ≤ 9MB（D-019，10.6.2） | 弱 4G 10Mbps 时 10MB 约 8 秒，首次进入 ≤ 10 秒 |
-| 每帧 draw call | ≤ 120（含阴影 pass）；高档 ≤ 140 | 手机 GPU 驱动开销；S1 实测示例机器人方案 340；S7 全开 52〜68 |
-| 可见三角形 | ≤ 300k | 写实的感觉主要来自光照图和贴图，不靠面数（10.6）；S7 的广场约 2 万面 + 人物 |
-| 角色动画（CPU） | 底线机 ≤ 2ms / 帧（7 个可对话角色 + 背景人群） | 角色自己走动（8.6）；远处降频、画面外只更新位置 |
-| 显存（贴图） | ≤ 150MB（标准档估算约 50MB，高档约 110MB） | KTX2 保持压缩 |
-| JS 堆 | ≤ 150MB | iOS 标签页内存紧张时会被杀 |
-| 长任务 | 单个 ≤ 50ms；大计算分片（`scheduler.yield`，Safari 降级 `setTimeout`）或进 Worker | 前端 knowledge.md |
+| 项              | 预算                                                                                                                                | 依据                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 首屏 JS（外壳） | ≤ 120KB（brotli）                                                                                                                   | 实测 React 19 + zustand 外壳 58KB                                           |
+| 3D 分块         | ≤ 250KB（WebGL）；用 WebGPU 时 ≤ 380KB                                                                                              | 实测 209KB / 349KB                                                          |
+| 单个场景资源    | 环境 ≤ 10MB（几何 + 贴图 + 各时段光照图 + navmesh），其中进场包 ≤ 8MB；首次进入合计 ≤ 10MB；高档另外在后台下 ≤ 9MB（D-019，10.6.2） | 弱 4G 10Mbps 时 10MB 约 8 秒，首次进入 ≤ 10 秒                              |
+| 每帧 draw call  | ≤ 120（含阴影 pass）；高档 ≤ 140                                                                                                    | 手机 GPU 驱动开销；S1 实测示例机器人方案 340；S7 全开 52〜68                |
+| 可见三角形      | ≤ 300k                                                                                                                              | 写实的感觉主要来自光照图和贴图，不靠面数（10.6）；S7 的广场约 2 万面 + 人物 |
+| 角色动画（CPU） | 底线机 ≤ 2ms / 帧（7 个可对话角色 + 背景人群）                                                                                      | 角色自己走动（8.6）；远处降频、画面外只更新位置                             |
+| 显存（贴图）    | ≤ 150MB（标准档估算约 50MB，高档约 110MB）                                                                                          | KTX2 保持压缩                                                               |
+| JS 堆           | ≤ 150MB                                                                                                                             | iOS 标签页内存紧张时会被杀                                                  |
+| 长任务          | 单个 ≤ 50ms；大计算分片（`scheduler.yield`，Safari 降级 `setTimeout`）或进 Worker                                                   | 前端 knowledge.md                                                           |
 
 CI 里卡：打包体积（超了构建失败）、场景资源体积、Lighthouse 移动端 LCP/TBT。帧率在真机上测（S1 自动计测页可复用）。
 
@@ -563,13 +606,13 @@ CI 里卡：打包体积（超了构建失败）、场景资源体积、Lighthou
 - **每一局都出卡**（S-076、contracts 1.6 第 5 节）：只排得上 1 个人物时也出，人物区高度不变、行在区域里上下居中；一个也排不上时服务端放梅洛斯一句，所以卡上至少 1 行，前端不另做空的版式。结局校验两次都不过、改用模板尾声的局（S-065 降级）也出卡，句子全是预写的，版式一样。
 - 比例：**4:5（1080×1350）**，UX 和前端已定（UX 评审：X、Instagram 帖子、LINE 都完整显示，放进 9:16 的快拍会自动补边），第一版只做这一个。卡上不放链接或二维码（邀请码阶段不开放公开页面，S-026、S-042）。区域：
 
-  | 区域 | 高度 | 内容 |
-  |---|---|---|
-  | 插画 | 640px | 这一局结局演出里定格的一帧 3D 画面（见下） |
-  | 标题 | 约 160px | 称号 + 世界的去向 |
-  | 角色 | 约 330px | 1〜3 行：角色名 + 一句话；不满 3 行时上下居中 |
-  | 和原作的不同 | 约 130px | 一行，左侧标「原作との違い」 |
-  | 页脚 | 约 90px | 『走れメロス』· 身份 · 产品名 |
+  | 区域         | 高度     | 内容                                          |
+  | ------------ | -------- | --------------------------------------------- |
+  | 插画         | 640px    | 这一局结局演出里定格的一帧 3D 画面（见下）    |
+  | 标题         | 约 160px | 称号 + 世界的去向                             |
+  | 角色         | 约 330px | 1〜3 行：角色名 + 一句话；不满 3 行时上下居中 |
+  | 和原作的不同 | 约 130px | 一行，左侧标「原作との違い」                  |
+  | 页脚         | 约 90px  | 『走れメロス』· 身份 · 产品名                 |
 
 - **插画从哪里来**（UX 评审的提议，前端确认可行）：用这一局结局演出里定格的那一帧。演出走到定格镜头时，额外渲染一次 1080×640 的离屏目标，读出像素画进卡片的 Canvas，再释放；只多花一帧（几十毫秒，玩家看不出），显存多约 3MB、用完即还。好处是不用生成图像、不花钱（Q-006），画风和游戏一致，画的就是这个玩家自己的结局时刻。截帧失败（上下文丢失等）时用 5 类底线结局各一张预画的静态插画（S-034）。
 - **没赶上时的两个镜头**（ux-design 11.4、art-direction 5.7，S-067），都不演处刑本身：身代わり是セリヌンティウス时，人群朝西，最后一缕光离开塔顶，停住；身代わり是玩家时，镜头放在柱上玩家的身后朝西门看，太阳落进门洞，没有人跑进来，停在光消失的那一刻，这一帧也做结局卡插画，卡上不出现玩家的脸。两个镜头都靠 S7 那种实时太阳（太阳方向由时钟算，见 10.6），不需要额外的资产。
@@ -595,31 +638,31 @@ zg 定的画风是「高清，惊艳，真实」（D-016）；档位 zg 2026-10-
 
 #### 10.6.2 两档的规格和预算
 
-| 项 | 标准档（所有手机，底线 iPhone 12） | 高档（自测有余量的手机） |
-|---|---|---|
-| 帧时间 | 底线机 p95 ≤ 33ms | p95 ≤ 20ms |
-| 解像度（DPR） | 1.5（降级兜底 1.25） | 2；更强的手机到设备原生（最多 3） |
-| 后处理 | 泛光 + 调色 + 暗角，MSAA 4× | 同左（解像度高了，泛光也更细） |
-| 太阳阴影 | 2048，硬边 | 2048，软阴影（PCF） |
-| 光照图 | 2048，每个时段一套（日没优先） | 同左 |
-| 环境贴图 | 颜色 1024（KTX2 ETC1S）、法线 512〜1024（UASTC） | 每个场景占画面最多的 4〜6 种材质换颜色 2048 + 法线 1024（每种约 +1〜1.5MB〔估算〕，清单见 UX art-direction 9.3），其余同左 |
-| 走动的人物（LOD1） | 8k 面、≤ 2 材质、1 张 1024 贴图、≤ 60 骨骼 | 同左 |
-| 对话特写的人物（LOD0） | 2〜3 万面、4〜5 材质（皮肤、眼、发片、衣服、牙）；贴图全部 1024（UV 上给脸分大块，特写才不糊〔等第一个人物实测〕）；ARKit 52 个表情形变 + 日语元音口型 | 4 万面；皮肤（含脸）的颜色和法线换 2048，其余仍 1024（头发不升，UX art-direction 9.4）；表情形变同左 |
-| 道具 | 512；对话时拿在手里的 1024（UX art-direction 9.2） | 同左 |
-| 同时用对话版的人物 | 最多 2 个（正在说话的人和旁边的人） | 最多 4 个 |
-| draw call | ≤ 120（估算约 60：对话版 2 × 10、走动版 5 × 4、环境约 25） | ≤ 140（对话版 4 个） |
-| 显存（贴图） | ≤ 150MB（估算约 50MB） | ≤ 150MB（估算约 110MB） |
+| 项                     | 标准档（所有手机，底线 iPhone 12）                                                                                                                     | 高档（自测有余量的手机）                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 帧时间                 | 底线机 p95 ≤ 33ms                                                                                                                                      | p95 ≤ 20ms                                                                                                                 |
+| 解像度（DPR）          | 1.5（降级兜底 1.25）                                                                                                                                   | 2；更强的手机到设备原生（最多 3）                                                                                          |
+| 后处理                 | 泛光 + 调色 + 暗角，MSAA 4×                                                                                                                            | 同左（解像度高了，泛光也更细）                                                                                             |
+| 太阳阴影               | 2048，硬边                                                                                                                                             | 2048，软阴影（PCF）                                                                                                        |
+| 光照图                 | 2048，每个时段一套（日没优先）                                                                                                                         | 同左                                                                                                                       |
+| 环境贴图               | 颜色 1024（KTX2 ETC1S）、法线 512〜1024（UASTC）                                                                                                       | 每个场景占画面最多的 4〜6 种材质换颜色 2048 + 法线 1024（每种约 +1〜1.5MB〔估算〕，清单见 UX art-direction 9.3），其余同左 |
+| 走动的人物（LOD1）     | 8k 面、≤ 2 材质、1 张 1024 贴图、≤ 60 骨骼                                                                                                             | 同左                                                                                                                       |
+| 对话特写的人物（LOD0） | 2〜3 万面、4〜5 材质（皮肤、眼、发片、衣服、牙）；贴图全部 1024（UV 上给脸分大块，特写才不糊〔等第一个人物实测〕）；ARKit 52 个表情形变 + 日语元音口型 | 4 万面；皮肤（含脸）的颜色和法线换 2048，其余仍 1024（头发不升，UX art-direction 9.4）；表情形变同左                       |
+| 道具                   | 512；对话时拿在手里的 1024（UX art-direction 9.2）                                                                                                     | 同左                                                                                                                       |
+| 同时用对话版的人物     | 最多 2 个（正在说话的人和旁边的人）                                                                                                                    | 最多 4 个                                                                                                                  |
+| draw call              | ≤ 120（估算约 60：对话版 2 × 10、走动版 5 × 4、环境约 25）                                                                                             | ≤ 140（对话版 4 个）                                                                                                       |
+| 显存（贴图）           | ≤ 150MB（估算约 50MB）                                                                                                                                 | ≤ 150MB（估算约 110MB）                                                                                                    |
 
 **下载预算**（每个场景、每个人物；人物跨场景缓存，只下一次）：
 
-| 项 | 标准档 | 高档另外下（只在后台） |
-|---|---|---|
-| 进场包：能走动前必须下完 | ≤ 8MB：几何 + navmesh ≤ 1.5MB、环境贴图 ≤ 5MB、当前时段的光照图约 1.1MB。天空是实时算的，不用下载 | — |
-| 场景里人物的走动版 | 每人 ≤ 0.5MB，共用动画约 0.3MB，合计 ≤ 2MB | — |
-| **首次进入合计** | **≤ 10MB（含 3D 程序约 0.35MB），≤ 10 秒**：4G 中位约 50Mbps 时下载约 1.6 秒，弱 4G 10Mbps 约 8 秒，再加着色器编译 0.5〜1 秒 | 0（高档用标准包进场） |
-| 进场后后台补（第一次对话前下完） | 其他时段的光照图每套约 1.1MB；要说话的人物的对话版每人 ≤ 4MB | 主要材质的 2048 贴图每场景 +6〜9MB；对话版每人 +2.5MB（≤ 6.5MB） |
-| **一个场景的环境合计** | **≤ 10MB** | **≤ 19MB** |
-| 一局的人物合计（6〜8 个主要角色） | 约 25〜35MB，按出场分批下 | 再多约 15〜20MB |
+| 项                                | 标准档                                                                                                                       | 高档另外下（只在后台）                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 进场包：能走动前必须下完          | ≤ 8MB：几何 + navmesh ≤ 1.5MB、环境贴图 ≤ 5MB、当前时段的光照图约 1.1MB。天空是实时算的，不用下载                            | —                                                                |
+| 场景里人物的走动版                | 每人 ≤ 0.5MB，共用动画约 0.3MB，合计 ≤ 2MB                                                                                   | —                                                                |
+| **首次进入合计**                  | **≤ 10MB（含 3D 程序约 0.35MB），≤ 10 秒**：4G 中位约 50Mbps 时下载约 1.6 秒，弱 4G 10Mbps 约 8 秒，再加着色器编译 0.5〜1 秒 | 0（高档用标准包进场）                                            |
+| 进场后后台补（第一次对话前下完）  | 其他时段的光照图每套约 1.1MB；要说话的人物的对话版每人 ≤ 4MB                                                                 | 主要材质的 2048 贴图每场景 +6〜9MB；对话版每人 +2.5MB（≤ 6.5MB） |
+| **一个场景的环境合计**            | **≤ 10MB**                                                                                                                   | **≤ 19MB**                                                       |
+| 一局的人物合计（6〜8 个主要角色） | 约 25〜35MB，按出场分批下                                                                                                    | 再多约 15〜20MB                                                  |
 
 依据：S7 的广场（地面 + 建筑约 2 万面）几何 meshopt 后 0.47MB、全部贴图 1024 KTX2 5.5MB、一套光照图 2048 1.1MB，合计约 7.1MB；对话版人物按 2.5 万面（meshopt 约 0.5MB）、表情形变只存脸部顶点（量化后约 0.5MB）、贴图约 3MB 估算〔估算，等 MPFB 做出第一个写实人物后实测〕。CI 里卡进场包和场景合计；超了构建失败。
 
@@ -627,12 +670,12 @@ zg 定的画风是「高清，惊艳，真实」（D-016）；档位 zg 2026-10-
 
 画质分四级，按「花得多、看得出」排；标准档是 L1，高档是 L2、L3：
 
-| 级 | 解像度 | 后处理 | 阴影 | 对话版人物 | 高档资源 |
-|---|---|---|---|---|---|
-| L0 兜底 | 1.25 | 关泛光和 MSAA；调色、暗角保留（并进输出那一遍），颜色不变 | 1024 | 1 个 | 不下 |
-| L1 标准 | 1.5 | 全开 | 2048 | ≤ 2 | 不下 |
-| L2 高 | 2 | 全开 | 2048 软阴影 | ≤ 4 | 下 |
-| L3 最高 | 设备原生（≤ 3） | 全开 | 2048 软阴影 | ≤ 4 | 下 |
+| 级      | 解像度          | 后处理                                                    | 阴影        | 对话版人物 | 高档资源 |
+| ------- | --------------- | --------------------------------------------------------- | ----------- | ---------- | -------- |
+| L0 兜底 | 1.25            | 关泛光和 MSAA；调色、暗角保留（并进输出那一遍），颜色不变 | 1024        | 1 个       | 不下     |
+| L1 标准 | 1.5             | 全开                                                      | 2048        | ≤ 2        | 不下     |
+| L2 高   | 2               | 全开                                                      | 2048 软阴影 | ≤ 4        | 下       |
+| L3 最高 | 设备原生（≤ 3） | 全开                                                      | 2048 软阴影 | ≤ 4        | 下       |
 
 1. **起始档**：选身份、加载第一个场景期间，用一个固定的测试场景（和 S7 的 b7 同样的材质和后处理，放在屏幕外的渲染目标里）按 S7 的加压法测约 300〜500ms，得到一帧 GPU 耗时 g。按像素比估出每一级的耗时，取「L1 ≤ 25ms、L2 / L3 ≤ 12ms」里最高的一级。测不出（比如页面在后台）就从 L1 开始。
 2. **降档**：每 5 秒看一次 p95 帧时间，连续两次超过本级的预算（L0 / L1 33ms，L2 / L3 20ms）就降一级。马上生效的只有解像度（最不显眼）；阴影、泛光、贴图和对话版人物个数留到下一次镜头切换再换（UX art-direction 9.5）。
@@ -661,47 +704,47 @@ zg 定的画风是「高清，惊艳，真实」（D-016）；档位 zg 2026-10-
 
 （帧时间一栏的「S7 bX」是测试页里对应的计测项，实测数字见下面「从 zg 的手机推到 iPhone 12」）
 
-| 手段 | 对写实的作用 | 帧时间 | 下载 | 首次进入 | 结论 |
-|---|---|---|---|---|---|
-| PBR 材质（颜色、法线、粗糙度贴图） | 石头、布、陶的质感和凹凸 | 每像素多 1〜2 次贴图采样（S7 b1→b2） | 每种材质 1024 颜色图 JPEG 约 150〜250KB，KTX2 约 200KB；法线 512 KTX2 约 300KB | 贴图解码和上传；KTX2 要在 Worker 里转码 | 必用 |
-| HDR 天空光（IBL） | 天空颜色的环境光和反射，阴影里不再是死黑 | 很小（S7 b2 含） | 1k HDR 约 1.1MB；Ultra HDR JPEG 约 0.1MB | 生成环境贴图一次（S7 记 `pmremHdrMs`） | 必用；天空用物理模型生成，烘焙和页面用同一张，光才对得上；正式版用 Ultra HDR 省下载 |
-| 烘焙光照（lightmap） | 柔和的反射光、接触阴影，最像照片 | **最省**：全烘焙后环境几乎不用算光（S7 b5） | S7 的广场每套（地面 + 建筑 2 张）：1024 约 0.35MB，2048 约 1.1MB | 只是多几张图 | 必用，但见下面「时刻」 |
-| 实时太阳阴影 | 人物和建筑的影子跟着太阳走 | 多画一遍投影的几何；用低模代理投影（S7 约 2,700 面）很便宜（S7 b2→b3：+0.9ms） | 无 | 无 | 用；两档都 2048 |
-| KTX2 贴图 | 不直接加写实，但让高清贴图放得进手机显存 | 略好（带宽小） | 和 JPEG 相近；法线用 UASTC 会大一些 | 多一个 0.5MB 的转码 wasm（缓存后为 0）；转码耗时 | 必用：2048² 贴图显存从 21MB 降到 2.7〜5.3MB |
-| 色调映射（AgX / ACES / Neutral） | 高光怎么过渡；颜色保留多少 | 0 | 0 | 0 | 用 Neutral（Khronos PBR Neutral）。S7 对比：AgX 把夕阳照亮的石墙冲成浅米色，Neutral 保住了橙金色（UX 评审第 1 条）；夜里 Neutral 没有 AgX 那样抬亮暗部，所以夜间把曝光提高（S7 可切换对比） |
-| 雾（空气透视），朝太阳的方向变暖 | 远景变淡，有纵深；逆光看城门大街时，远处的城门和山融进夕阳里 | 几乎为 0（每像素多一次点积） | 0 | 0 | 用 |
-| 太阳本身（光盘 + 光晕） | 逆光时画面有主角；配合泛光最像照片 | 1 个面片 | 0 | 0 | 用 |
-| 后处理（泛光、暗角、调色、抗锯齿） | 夕阳和亮面的光晕，电影感 | 每个全屏 pass 都要过一遍所有像素（S7 b4→b7：+0.4ms） | 约 20KB 代码 | 无 | 两档都开（D-019） |
-| 解像度（DPR） | 清晰度 | 影响最大，和像素数成正比：DPR 1 / 1.5 / 2 → 1.0 / 2.6 / 4.3ms（S7 b9、b7、b8） | 0 | 0 | 标准档 1.5，高档 2〜3 |
-| 屏幕空间 AO、反射（SSR）、透射 | 角落变暗、地面倒影、玻璃 | 贵：每个都多一个全屏 pass，透射要多渲染一遍整个场景 | 0 | 0 | 不用：AO 用烘焙的代替 |
-| Gaussian Splatting | 照片级的真实 | 1M 点在 iPhone 15 Pro Max 上 38〜50ms | 每个时刻一套，压缩后 7〜14MB | 排序和上传 | 不做主环境（见上） |
+| 手段                               | 对写实的作用                                                 | 帧时间                                                                         | 下载                                                                           | 首次进入                                         | 结论                                                                                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PBR 材质（颜色、法线、粗糙度贴图） | 石头、布、陶的质感和凹凸                                     | 每像素多 1〜2 次贴图采样（S7 b1→b2）                                           | 每种材质 1024 颜色图 JPEG 约 150〜250KB，KTX2 约 200KB；法线 512 KTX2 约 300KB | 贴图解码和上传；KTX2 要在 Worker 里转码          | 必用                                                                                                                                                                                        |
+| HDR 天空光（IBL）                  | 天空颜色的环境光和反射，阴影里不再是死黑                     | 很小（S7 b2 含）                                                               | 1k HDR 约 1.1MB；Ultra HDR JPEG 约 0.1MB                                       | 生成环境贴图一次（S7 记 `pmremHdrMs`）           | 必用；天空用物理模型生成，烘焙和页面用同一张，光才对得上；正式版用 Ultra HDR 省下载                                                                                                         |
+| 烘焙光照（lightmap）               | 柔和的反射光、接触阴影，最像照片                             | **最省**：全烘焙后环境几乎不用算光（S7 b5）                                    | S7 的广场每套（地面 + 建筑 2 张）：1024 约 0.35MB，2048 约 1.1MB               | 只是多几张图                                     | 必用，但见下面「时刻」                                                                                                                                                                      |
+| 实时太阳阴影                       | 人物和建筑的影子跟着太阳走                                   | 多画一遍投影的几何；用低模代理投影（S7 约 2,700 面）很便宜（S7 b2→b3：+0.9ms） | 无                                                                             | 无                                               | 用；两档都 2048                                                                                                                                                                             |
+| KTX2 贴图                          | 不直接加写实，但让高清贴图放得进手机显存                     | 略好（带宽小）                                                                 | 和 JPEG 相近；法线用 UASTC 会大一些                                            | 多一个 0.5MB 的转码 wasm（缓存后为 0）；转码耗时 | 必用：2048² 贴图显存从 21MB 降到 2.7〜5.3MB                                                                                                                                                 |
+| 色调映射（AgX / ACES / Neutral）   | 高光怎么过渡；颜色保留多少                                   | 0                                                                              | 0                                                                              | 0                                                | 用 Neutral（Khronos PBR Neutral）。S7 对比：AgX 把夕阳照亮的石墙冲成浅米色，Neutral 保住了橙金色（UX 评审第 1 条）；夜里 Neutral 没有 AgX 那样抬亮暗部，所以夜间把曝光提高（S7 可切换对比） |
+| 雾（空气透视），朝太阳的方向变暖   | 远景变淡，有纵深；逆光看城门大街时，远处的城门和山融进夕阳里 | 几乎为 0（每像素多一次点积）                                                   | 0                                                                              | 0                                                | 用                                                                                                                                                                                          |
+| 太阳本身（光盘 + 光晕）            | 逆光时画面有主角；配合泛光最像照片                           | 1 个面片                                                                       | 0                                                                              | 0                                                | 用                                                                                                                                                                                          |
+| 后处理（泛光、暗角、调色、抗锯齿） | 夕阳和亮面的光晕，电影感                                     | 每个全屏 pass 都要过一遍所有像素（S7 b4→b7：+0.4ms）                           | 约 20KB 代码                                                                   | 无                                               | 两档都开（D-019）                                                                                                                                                                           |
+| 解像度（DPR）                      | 清晰度                                                       | 影响最大，和像素数成正比：DPR 1 / 1.5 / 2 → 1.0 / 2.6 / 4.3ms（S7 b9、b7、b8） | 0                                                                              | 0                                                | 标准档 1.5，高档 2〜3                                                                                                                                                                       |
+| 屏幕空间 AO、反射（SSR）、透射     | 角落变暗、地面倒影、玻璃                                     | 贵：每个都多一个全屏 pass，透射要多渲染一遍整个场景                            | 0                                                                              | 0                                                | 不用：AO 用烘焙的代替                                                                                                                                                                       |
+| Gaussian Splatting                 | 照片级的真实                                                 | 1M 点在 iPhone 15 Pro Max 上 38〜50ms                                          | 每个时刻一套，压缩后 7〜14MB                                                   | 排序和上传                                       | 不做主环境（见上）                                                                                                                                                                          |
 
 **光照怎么随时刻变（和「太阳就是时钟」的关系）**
 
 UX 的 art-direction v1.0 定了：王城墙上的阴影线往上爬就是时钟，所以**太阳和影子必须实时**，只烘焙和时刻无关或变化慢的部分（遮蔽、天空光）；要按时段烘的话，优先顺序是日没 > 夜 > 正午 > 早上。S7 按这个做了三种，玩家看到的差别和代价：
 
-| 方式（S7 的光照切换） | 时刻能不能变 | 画面 | 代价 |
-|---|---|---|---|
-| A 全烘焙（太阳、反射光、阴影都烘进图里） | 不能，固定 18:30 | 最像照片；但石头的凹凸在光里看不出来，影子不会动 | 帧时间最省；每个时刻一套图。只做对照，不用 |
-| B 烘天空光和反射光 + 实时太阳（默认） | 太阳和影子实时；反射光是 18:30 的 | 接近全烘焙，凹凸和高光是实时的 | 多一个阴影 pass；每个时段一套反射光图 |
-| C 只烘遮蔽 + 实时太阳 + 物理天空 | 能连续变（时刻滑块、「等日没」） | 阴影里缺少暖色的反射光，偏冷、偏平；夜里用蓝调 | 改时刻时要重新生成环境光（S7 记 `pmremSkyMs`） |
+| 方式（S7 的光照切换）                    | 时刻能不能变                      | 画面                                             | 代价                                           |
+| ---------------------------------------- | --------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
+| A 全烘焙（太阳、反射光、阴影都烘进图里） | 不能，固定 18:30                  | 最像照片；但石头的凹凸在光里看不出来，影子不会动 | 帧时间最省；每个时刻一套图。只做对照，不用     |
+| B 烘天空光和反射光 + 实时太阳（默认）    | 太阳和影子实时；反射光是 18:30 的 | 接近全烘焙，凹凸和高光是实时的                   | 多一个阴影 pass；每个时段一套反射光图          |
+| C 只烘遮蔽 + 实时太阳 + 物理天空         | 能连续变（时刻滑块、「等日没」）  | 阴影里缺少暖色的反射光，偏冷、偏平；夜里用蓝调   | 改时刻时要重新生成环境光（S7 记 `pmremSkyMs`） |
 
 前端建议（和 UX 一致）：**正式版以 C 为底**，太阳、影子、天空、雾都按时刻实时算，所以任何时刻都对；**再给关键时段各烘一套天空光和反射光（B）**，从日没开始，时段之间混合。第四幕的归途连续走过「雨后的昼前 → 午後的烈日 → 斜陽」（UX art-direction 3.1、3.5），就是 C 的太阳加上这几个时段的反射光图依次混合；最后回到广场是日没。S7 里「等日没」按钮演示的就是最后这段：18:00 到 19:10，影子线爬上王城的墙，最后从塔顶消失。
 
 **三档方案**（给 zg 选档时的对比；定下来的是档 B 为底 + 强机升到档 C 的效果，规格见 10.6.2）
 
-| | 档 A：现预算 | 档 B：写实（前端推荐） | 档 C：写实·高 |
-|---|---|---|---|
-| 底线机 | iPhone 12 | iPhone 12（DPR 1.5；强机自动升级，见「按机型分级」） | iPhone 15（GPU 约为 12 的 1.5 倍）；S7 实测后看，GPU 不是限制，改为强机自动升级即可 |
-| 帧时间 | p95 ≤ 33ms | p95 ≤ 33ms | p95 ≤ 33ms |
-| 单场景资源 | ≤ 4MB | ≤ 10MB | ≤ 25MB |
-| 首次进入 | ≤ 8s（4G） | ≤ 10s（4G 中位约 50Mbps 时下载约 1.6s，弱 4G 10Mbps 约 8s） | ≤ 15s，要有进度演出 |
-| 环境贴图 | 512 为主，地面 1024，KTX2 | 1024，KTX2 | 2048，KTX2 |
-| 光照 | 烘反射光 1024 + 实时太阳 + 阴影 1024 | 烘反射光 2048（每时段一套）+ 实时太阳 + 阴影 2048 | 同 B，加烘焙的细节 AO |
-| 后处理 | 不开 | 泛光 + 调色，底线机也开（S7：约 +0.4ms，iPhone 12〔推算〕约 +1.4ms） | 全开 |
-| 可对话人物 | 8k 面、2 材质、1024 贴图；嘴只有开合 | 对话特写时 2〜3 万面、4〜5 材质（皮肤、眼、头发片、衣服、牙），1024〜2048 贴图，面部 52 个表情形变 + 口型；走动时换成 8k 面的低模 | 4 万面 |
-| 看起来 | 环境写实；人物远看写实、近看像精致的游戏角色 | 环境写实；对话时人物接近真人（不到毛孔级） | 接近主机游戏 |
-| 代价 | — | 下载多一倍多；人物美术工作量约 3 倍 | 排除 iPhone 12〜14 的玩家；美术工作量再翻倍 |
+|            | 档 A：现预算                                 | 档 B：写实（前端推荐）                                                                                                            | 档 C：写实·高                                                                       |
+| ---------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 底线机     | iPhone 12                                    | iPhone 12（DPR 1.5；强机自动升级，见「按机型分级」）                                                                              | iPhone 15（GPU 约为 12 的 1.5 倍）；S7 实测后看，GPU 不是限制，改为强机自动升级即可 |
+| 帧时间     | p95 ≤ 33ms                                   | p95 ≤ 33ms                                                                                                                        | p95 ≤ 33ms                                                                          |
+| 单场景资源 | ≤ 4MB                                        | ≤ 10MB                                                                                                                            | ≤ 25MB                                                                              |
+| 首次进入   | ≤ 8s（4G）                                   | ≤ 10s（4G 中位约 50Mbps 时下载约 1.6s，弱 4G 10Mbps 约 8s）                                                                       | ≤ 15s，要有进度演出                                                                 |
+| 环境贴图   | 512 为主，地面 1024，KTX2                    | 1024，KTX2                                                                                                                        | 2048，KTX2                                                                          |
+| 光照       | 烘反射光 1024 + 实时太阳 + 阴影 1024         | 烘反射光 2048（每时段一套）+ 实时太阳 + 阴影 2048                                                                                 | 同 B，加烘焙的细节 AO                                                               |
+| 后处理     | 不开                                         | 泛光 + 调色，底线机也开（S7：约 +0.4ms，iPhone 12〔推算〕约 +1.4ms）                                                              | 全开                                                                                |
+| 可对话人物 | 8k 面、2 材质、1024 贴图；嘴只有开合         | 对话特写时 2〜3 万面、4〜5 材质（皮肤、眼、头发片、衣服、牙），1024〜2048 贴图，面部 52 个表情形变 + 口型；走动时换成 8k 面的低模 | 4 万面                                                                              |
+| 看起来     | 环境写实；人物远看写实、近看像精致的游戏角色 | 环境写实；对话时人物接近真人（不到毛孔级）                                                                                        | 接近主机游戏                                                                        |
+| 代价       | —                                            | 下载多一倍多；人物美术工作量约 3 倍                                                                                               | 排除 iPhone 12〜14 的玩家；美术工作量再翻倍                                         |
 
 **从 zg 的手机推到 iPhone 12〔推算〕**
 
@@ -719,24 +762,24 @@ zg 的手机是 **iPhone 17 Pro Max**（zg 2026-10-06 说的）。之前从 S1 �
   - 超过 9.8ms：iPhone 12 上过不了〔推算〕。
 - **第二次实测（加压，2026-10-06 14:55Z，suiteId `muwsw58a`，用电池）**〔实测〕和 iPhone 12〔推算〕：
 
-  | 配置 | zg 手机上一帧 GPU 耗时 g | iPhone 12〔推算〕g × 3.4 |
-  |---|---|---|
-  | b1 基线（无烘焙、半球光、无法线、无阴影） | 2.0ms | 6.6ms |
-  | b2 HDR 环境光 + 法线（只烘遮蔽） | 1.7 | 5.8 |
-  | b3 b2 + 实时太阳阴影 2048 | 2.6 | 8.9 |
-  | b4 烘间接光 + 阴影 2048 | 2.1 | 7.2 |
-  | b5 全烘焙（人物阴影 1024） | 2.3 | 7.9 |
-  | b6 全烘焙 + 后处理 | 2.3 | 7.9 |
-  | b7 烘间接光 + 阴影 + 后处理 | 2.6 | 8.7 |
-  | b8 b7，解像度 2 | 4.3 | 14.6 |
-  | b9 b7，解像度 1 | 1.0 | 3.5 |
-  | b10 b7 + 7 个人物 12k 面 | 2.8 | 9.5 |
-  | b11 b7 + 7 个人物 28k 面（47 万面） | 2.9 | 9.7 |
-  | b12 全烘焙 + 7 个人物 8k 面 | 2.5 | 8.6 |
-
+  | 配置                                      | zg 手机上一帧 GPU 耗时 g | iPhone 12〔推算〕g × 3.4 |
+  | ----------------------------------------- | ------------------------ | ------------------------ |
+  | b1 基线（无烘焙、半球光、无法线、无阴影） | 2.0ms                    | 6.6ms                    |
+  | b2 HDR 环境光 + 法线（只烘遮蔽）          | 1.7                      | 5.8                      |
+  | b3 b2 + 实时太阳阴影 2048                 | 2.6                      | 8.9                      |
+  | b4 烘间接光 + 阴影 2048                   | 2.1                      | 7.2                      |
+  | b5 全烘焙（人物阴影 1024）                | 2.3                      | 7.9                      |
+  | b6 全烘焙 + 后处理                        | 2.3                      | 7.9                      |
+  | b7 烘间接光 + 阴影 + 后处理               | 2.6                      | 8.7                      |
+  | b8 b7，解像度 2                           | 4.3                      | 14.6                     |
+  | b9 b7，解像度 1                           | 1.0                      | 3.5                      |
+  | b10 b7 + 7 个人物 12k 面                  | 2.8                      | 9.5                      |
+  | b11 b7 + 7 个人物 28k 面（47 万面）       | 2.9                      | 9.7                      |
+  | b12 全烘焙 + 7 个人物 8k 面               | 2.5                      | 8.6                      |
   - 不加压时 12 项全部 60 帧，p95 都是 17ms，draw call 28〜68。0.5ms 以内的差别在误差内。耗时和像素数成正比（解像度 1 / 1.5 / 2 → 1.0 / 2.6 / 4.3ms）；阴影 2048 约 +0.9ms，后处理约 +0.4ms，7 个人物约 +0.3ms。
   - 首次进入：第一次 13.5 秒，第二次 8.5 秒（着色器已缓存，编译从 1.2 秒降到 0.04 秒；资源 8.2 秒，主要是 Artifact 里 base64 资源的下载和解码）。
   - 第一次实测里 b8 掉到 40 帧，这次没有复现，多半是第一版每 12 帧调一次 `gl.finish()` 打断了流水线。以第二次为准。
+
 - **结论**：iPhone 12 上所有项目都在 25ms 以内〔推算〕，解像度 1.5 的各项甚至在 60 帧的预算内。写实的这些手段在帧时间上都不贵，**限制写实程度的是首次进入时间和下载量、内存、美术工作量**，不是 GPU。所以下面档 B 的后处理改为底线机也开；档 C「排除 iPhone 12〜14」的前提不成立，档 C 的大部分效果改为按机型自动给强机（见下一段）。17 Pro Max 用原生解像度 3 时 b7 约 9.7ms〔按像素比推算〕，仍在 60 帧以内。
 - 局限：3DMark 是原生 Metal 测试，不是浏览器里的 WebGL；加压量的是一个机位，不是整条路线；连画 N 遍时阴影也重画 N 遍，和真实的一帧一样。所以 3.4 只是量级。给 zg 的选择卡里「实测」（zg 的手机）和「推算」（iPhone 12）分开写。能借到 iPhone 12〜14 的话以实测为准。
 
@@ -763,16 +806,16 @@ zg 问「不同 iPhone 不同配置不同效果，17 Pro Max 可以高一点」�
 
 前端上报（批量，页面隐藏时用 `sendBeacon` 补发），只记元数据，不记录音：
 
-| 指标 | 用途 |
-|---|---|
-| LCP、INP（含归因元素）、CLS、LoAF 脚本归因 | 加载和响应 |
-| 帧时间分布（每 10 秒一个直方图）、画质档变化、WebGL/WebGPU 上下文丢失 | 3D 性能 |
-| 语音：松手到出声（`clientReleaseToAudibleMs`，按 `turnId` 和服务端的分段对齐）、第一个音频包到出声、打断次数、「言い直す」次数和被拒次数、降级为文字 | PRD 7.2、第 8 节「语音体验够好吗」 |
-| 麦克风权限结果、App 内浏览器类型 | 兜底设计 |
-| 输入方式（语音 / 文字，按时段）、识别改正次数 | PRD 第 8 节「语音体验够好吗」、S-025 |
-| 切后台和回来（离开时长、页面是否被回收、恢复到能操作的时间、WebGL 上下文是否丢失） | S-024 |
-| 屏幕/场景进入、記憶帳打开与删除、「なぜこうなった？」打开、结局卡保存、分享面板打开、换身份再玩 | PRD 第 8 节、S-027 |
-| 设备档、浏览器、渲染后端 | 切分报表（Safari 和 Chrome 的 INP 测量口径不同，要分开看） |
+| 指标                                                                                                                                                 | 用途                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| LCP、INP（含归因元素）、CLS、LoAF 脚本归因                                                                                                           | 加载和响应                                                 |
+| 帧时间分布（每 10 秒一个直方图）、画质档变化、WebGL/WebGPU 上下文丢失                                                                                | 3D 性能                                                    |
+| 语音：松手到出声（`clientReleaseToAudibleMs`，按 `turnId` 和服务端的分段对齐）、第一个音频包到出声、打断次数、「言い直す」次数和被拒次数、降级为文字 | PRD 7.2、第 8 节「语音体验够好吗」                         |
+| 麦克风权限结果、App 内浏览器类型                                                                                                                     | 兜底设计                                                   |
+| 输入方式（语音 / 文字，按时段）、识别改正次数                                                                                                        | PRD 第 8 节「语音体验够好吗」、S-025                       |
+| 切后台和回来（离开时长、页面是否被回收、恢复到能操作的时间、WebGL 上下文是否丢失）                                                                   | S-024                                                      |
+| 屏幕/场景进入、記憶帳打开与删除、「なぜこうなった？」打开、结局卡保存、分享面板打开、换身份再玩                                                      | PRD 第 8 节、S-027                                         |
+| 设备档、浏览器、渲染后端                                                                                                                             | 切分报表（Safari 和 Chrome 的 INP 测量口径不同，要分开看） |
 
 事件名和字段**以 `data/data-design.md` 9.3 为准**（1.2，含 D-019 的画质遥测），前端照着实现，都能做。前端以前在这里提的几项（`web_vitals`、`perf_sample` 加属性、`quality_changed`、`gl_context_lost`、`mic_permission`、`transcript_corrected`、`app_resumed`、`ending_card_saved`、`replay_started` 和 UX 的几项）都已收进 9.3。实现时要注意的：
 
@@ -780,8 +823,6 @@ zg 问「不同 iPhone 不同配置不同效果，17 Pro Max 可以高一点」�
 - 画质（10.6.3）：`perf_sample` 带 `qualityLevel`（L0〜L3）、`assetTier`、`lowPower`；`quality_changed` 在 `reason=start` 时不带 `from`、带 `probeGpuMs`（取到 0.1ms），`to` 是 L2 / L3 时带 `assetMbps`（取整数）。起始级、升降次数和最后的级由数据工程从 `quality_changed` 算，不另发事件。取整是为了不和 `deviceClass`、`dpr` 合起来变成设备指纹。
 - `deviceClass`：iOS Safari 认不出具体机型（UA 的系统版本冻结、GPU 名字只有「Apple GPU」），前端只能给屏幕尺寸类，例如 `ios-390x844@3`，覆盖好几个机型。
 - 不发的：出戏卡（只在服务端 `playthrough_metrics` 计数，S-057）；幕末选择（从 `act-transition` 事件算）；`safety_hint`（第 12 节）。
-
-
 
 ## 12. 安全与隐私
 
@@ -814,83 +855,83 @@ zg 问「不同 iPhone 不同配置不同效果，17 Pro Max 可以高一点」�
 
 **以 `backend/api-contract.md` v0.3.8 为准**，字段不在这里重复定义。前端评审的 17 条和第 14 节以前提的 17 条要求，后端都已处理（api-contract 第 9 节的对照表）。这里只记每个画面用到什么。
 
-| 画面 / 功能 | 用到的接口 |
-|---|---|
-| 登录 | `POST /v1/auth/login`、`GET /v1/me`（当天剩余局数、语音分钟数、`activePlaythrough`） |
-| 续玩 | `/v1/me.activePlaythrough` 不为空时封面直接出「続きから」→ `GET snapshot` → WebSocket `hello { lastSeq }`；`welcome` 带 `lastTurn`、`pending`（未完成的确认、幕末选择、关键时刻、出戏卡、走过来的人物），见 9.5、api-contract 第 4 节 |
-| 封面、选身份 | `GET /v1/books/{bookId}/manifest`（身份、场景资源、人物名和读音、时钟参数、幕、预录台词 `{ url, text, durationMs }`、注音词表 `ruby`），长缓存 |
-| 开局 | `POST /v1/playthroughs`（`409 active_playthrough_exists` = 已有进行中的局：「続きから」进入它，「新しく始める」先 `DELETE` 旧局再开局）、`GET /v1/playthroughs/{id}/snapshot` |
-| 世界（上行） | WebSocket `/v1/playthroughs/{id}/live`：`hello`、`near` / `far`、`focus` / `unfocus`、`activity_start`（`purpose: "act_plan"` 用于幕末）/ 二进制音频 / `activity_end`、`text`（`via`：typed / chip / correction）、`turn_retract`、`action`、`confirm_answer`、`approach_arrived` / `approach_dismiss`、`act_choose` / `act_propose`、`safety_resume`、`ping` |
-| 世界（下行） | `welcome`、`session_preparing` / `session_ready`、`turn_started`、`transcript`（人物定稿带 `source`）、二进制音频、`interrupted`、`turn_complete`（`audio: false` = 没出声）、`suggestions`、`commit`（事件 + `patch` + 记忆 + 约定 + `reveal` 一次原子地到）、`turn_settled`、`narration`、`confirm` / `confirm_closed`、`approach`、`action_result`、`act_ended` / `act_plan_result` / `act_transition`、`safety_pause` / `safety_hint` / `safety_resumed`、`ending_started` / `ending_ready`、`turn_retract_result`、`limits`、`degraded`、`goaway`、`error`、`pong` |
-| 補拉、連鎖反応マップ | `GET …/events?afterSeq=`（`commit.fromSeq` 接不上时补拉再取快照）、`GET …/timeline`、`GET …/why?target=`（关键时刻的链已经在 `commit.reveal.chain` 里，不用再调） |
-| 記憶帳 | `GET …/memories`、删除前 `GET …/impact`（不会撤销的后果、`voidsPromise`）、`DELETE …/memories/{memoryId}`（删后这个人物的会话重建约 1 秒，走 `preparing`） |
-| 结局 | `GET …/ending`（`202` 时按 `etaSeconds` 演出；形状按 api-contract 2.8：`world.outcomeId` / `baseline` / `contrast`、`characters`、`you.*`、`card`，和契约第 5 节的存储形状对应但不完全一样）；保存图片在前端离屏渲染（10.5），不经后端；分享（2.10）是 P1，第一版不接 |
-| 设置 | `DELETE /v1/playthroughs/{id}`（删除整局）、`POST /v1/auth/logout` |
-| 遥测 | `POST /v1/telemetry`（事件和字段按 data-design 9.3，第 11 节） |
+| 画面 / 功能          | 用到的接口                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 登录                 | `POST /v1/auth/login`、`GET /v1/me`（当天剩余局数、语音分钟数、`activePlaythrough`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 续玩                 | `/v1/me.activePlaythrough` 不为空时封面直接出「続きから」→ `GET snapshot` → WebSocket `hello { lastSeq }`；`welcome` 带 `lastTurn`、`pending`（未完成的确认、幕末选择、关键时刻、出戏卡、走过来的人物），见 9.5、api-contract 第 4 节                                                                                                                                                                                                                                                                                                                                   |
+| 封面、选身份         | `GET /v1/books/{bookId}/manifest`（身份、场景资源、人物名和读音、时钟参数、幕、预录台词 `{ url, text, durationMs }`、注音词表 `ruby`），长缓存                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 开局                 | `POST /v1/playthroughs`（`409 active_playthrough_exists` = 已有进行中的局：「続きから」进入它，「新しく始める」先 `DELETE` 旧局再开局）、`GET /v1/playthroughs/{id}/snapshot`                                                                                                                                                                                                                                                                                                                                                                                           |
+| 世界（上行）         | WebSocket `/v1/playthroughs/{id}/live`：`hello`、`near` / `far`、`focus` / `unfocus`、`activity_start`（`purpose: "act_plan"` 用于幕末）/ 二进制音频 / `activity_end`、`text`（`via`：typed / chip / correction）、`turn_retract`、`action`、`confirm_answer`、`approach_arrived` / `approach_dismiss`、`act_choose` / `act_propose`、`safety_resume`、`ping`                                                                                                                                                                                                           |
+| 世界（下行）         | `welcome`、`session_preparing` / `session_ready`、`turn_started`、`transcript`（人物定稿带 `source`）、二进制音频、`interrupted`、`turn_complete`（`audio: false` = 没出声）、`suggestions`、`commit`（事件 + `patch` + 记忆 + 约定 + `reveal` 一次原子地到）、`turn_settled`、`narration`、`confirm` / `confirm_closed`、`approach`、`action_result`、`act_ended` / `act_plan_result` / `act_transition`、`safety_pause` / `safety_hint` / `safety_resumed`、`ending_started` / `ending_ready`、`turn_retract_result`、`limits`、`degraded`、`goaway`、`error`、`pong` |
+| 補拉、連鎖反応マップ | `GET …/events?afterSeq=`（`commit.fromSeq` 接不上时补拉再取快照）、`GET …/timeline`、`GET …/why?target=`（关键时刻的链已经在 `commit.reveal.chain` 里，不用再调）                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 記憶帳               | `GET …/memories`、删除前 `GET …/impact`（不会撤销的后果、`voidsPromise`）、`DELETE …/memories/{memoryId}`（删后这个人物的会话重建约 1 秒，走 `preparing`）                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 结局                 | `GET …/ending`（`202` 时按 `etaSeconds` 演出；形状按 api-contract 2.8：`world.outcomeId` / `baseline` / `contrast`、`characters`、`you.*`、`card`，和契约第 5 节的存储形状对应但不完全一样）；保存图片在前端离屏渲染（10.5），不经后端；分享（2.10）是 P1，第一版不接                                                                                                                                                                                                                                                                                                   |
+| 设置                 | `DELETE /v1/playthroughs/{id}`（删除整局）、`POST /v1/auth/logout`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 遥测                 | `POST /v1/telemetry`（事件和字段按 data-design 9.3，第 11 节）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 **还开着的**（都不挡设计，进开发阶段再处理）：
 
-| 项 | 现状 |
-|---|---|
-| mock 服务和每种消息的 JSON Schema | api-contract 第 7 节；进开发阶段和后端一起对 |
-| App 内浏览器（LINE）不带 Cookie 时的票据接口 | 预留；S-1b 没测 LINE，补测见 S-073 ② |
-| 群像插话 `npc_line` + 同源音频 | P1（api-contract 第 8 节） |
+| 项                                           | 现状                                         |
+| -------------------------------------------- | -------------------------------------------- |
+| mock 服务和每种消息的 JSON Schema            | api-contract 第 7 节；进开发阶段和后端一起对 |
+| App 内浏览器（LINE）不带 Cookie 时的票据接口 | 预留；S-1b 没测 LINE，补测见 S-073 ②         |
+| 群像插话 `npc_line` + 同源音频               | P1（api-contract 第 8 节）                   |
 
 ## 15. 需要别人定的问题
 
-| # | 问题 | 现状 | 找谁 |
-|---|---|---|---|
-| F-1 | 竖屏还是横屏为主 | **已对齐**：竖屏优先，横屏可用 | UX |
-| F-2 | 移动方式 | **已对齐**：点地面走、点角色走近并开始对话；摇杆在设置里 | UX |
-| F-3 | 麦克风什么时候开 | **暂定按 UX 7.2**：进入对话时拿、对话之间静音、离开 2 分钟释放；S2 验证会不会再弹授权、蓝牙耳机切换卡顿、外放音量（7.4）；S-1b（2026-10-07）用了 zg 的蓝牙耳机 Bose Ultra Earbuds，但页面一直是「常开」、没测每轮开关，zg 主观上和外放没区别，所以维持暂定，以后有机会再补测 | UX、前端 S2 |
-| F-4 | 每个状态的画面；对话镜头构图；哪些浮层全屏 | **已对齐**：UX 原型的 21 个状态、越肩双人镜头、层级（3D → HUD → 轻提示 → 页面 → 全屏 → 出错） | UX |
-| F-5 | 语音经 Cloud Run 代理还是前端直连 Gemini | **已对齐**：经代理，客户端无 Google 令牌 | 后端 |
-| F-6 | 角色语音会话怎么切 | **已对齐**：一次只和一个角色对话；靠近 8m 发 `near` 预热，点角色发 `focus`；每局最多 1 个活跃 + 1 个预热；群像场景旁人插话用 TTS（P1） | 后端 |
-| F-7 | 一条还是两条 WebSocket | **已对齐**：一条，音频二进制、其余 JSON | 后端 |
-| F-8 | 访问保护方案 | **已对齐**：邀请码登录 + 会话 Cookie（S-020），WebSocket 校验 `Origin`；前端做一个输入框的登录页 | 后端 |
-| F-9 | `Place.sceneRef`；记忆 `t` 换算成「一日目の夜」 | **已对齐**：数据工程已把 sceneRef 和地点 ID 写进世界模型 1.0.0-draft.2；`tLabel` 由服务端生成（Day 0 是「約束の日」） | 数据 |
-| F-10 | 前端埋点事件名和字段 | **已对齐**：data-design 9.3（1.2）收了前端提的全部事件，画质遥测按 D-019 补齐（第 11 节） | 数据 |
-| F-11 | ふりがな范围 | **已对齐**：专有名词和难读词，每个场景第一次出现时注音；前端用 manifest 的小词表做（7.5），词表请数据工程出 | UX、数据 |
-| F-12 | 「言い直す」整轮作废（turn_retract） | **已对齐**：后端可行，规则见 api-contract 3.6 和本文 7.5；按钮文字见 F-23 | 后端、UX |
-| F-13 | 前端评审的 6 条（turnSeq 接续、`spot` 改名、sceneId、提交原子性、`turn_settled`、场景内走路不等叙事者） | **已对齐**：后端全部采纳（api-contract v0.3 起，第 9 节对照表） | 后端 |
-| F-14 | 分享页的隐私边界 | **已定**（S-026）：分享链接是 P1，邀请码阶段不开放；第一版只做保存结局卡图片 | PM |
-| F-15 | 续玩需要的两个字段：`/v1/me.activePlaythroughId`、`welcome.lastTurn`；玩家字幕实时推送 | **已对齐**：`/v1/me.activePlaythrough`、`welcome.lastTurn` / `pending`、玩家字幕 `final: false` 实时推（api-contract 第 1、4 节、3.3） | 后端 |
-| F-16 | 识别改正怎么送回模型 | **已对齐**：窗口内 `turn_retract` + `text { via: "correction", replaces }`，会话重建（api-contract 3.6） | 后端 |
-| F-17 | 结局数据加「和原作的不同」 | **已对齐**：`world.contrast`、`card.contrast`（contracts 第 5 节，api-contract 2.8） | 数据、后端 |
-| F-18 | 角色走过来搭话的消息、角色先开口的 turnSeq、走动中的角色算在哪 | **已对齐**：`approach` / `approach_arrived` / `turn_started`，服务端 turnSeq 最高位为 1；走动中的人物算玩家所在的地点（api-contract 3.1、3.8、3.10） | 后端 |
-| F-20 | 结局卡字段的长度上限、「哪 1〜3 个角色」由服务端排序 | **已对齐**：卡面字数上限按 S-051，`characterLines` 取 `rank` 最前的 1〜3 人（contracts 1.6 第 5 节，S-076） | 数据 |
-| F-21 | 幕末自由说出打算的消息（第 14 节第 14 条） | **已对齐**：`act_propose` / `activity_start { purpose: "act_plan" }` → `act_plan_result`（api-contract 3.11） | 后端 |
-| F-22 | 结局卡比例和内容 | **已对齐**：4:5，内容按 S-042、S-049，尺寸和字数按 S-051；插画用结局定格的一帧（10.5） | UX、PM |
-| F-23 | 作废按钮叫什么 | **已对齐**：人物还没开口时叫「取り消す」，人物回答之后叫「言い直す」（UX 和前端一致，UX 已发后端确认） | UX、后端 |
-| F-19 | 角色走动的演出 | **已对齐**：UX 评审的规格写进 8.6（纸条提示、最多等 20 秒、「いまは、いい」、可见事件的灰色旁白字幕） | UX |
-| F-24 | ~~写实画风的档位（D-016）~~ 已定：D-019 档 B 为底 + 强机自动升级（10.6） | — | — |
+| #    | 问题                                                                                                    | 现状                                                                                                                                                                                                                                                                         | 找谁        |
+| ---- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| F-1  | 竖屏还是横屏为主                                                                                        | **已对齐**：竖屏优先，横屏可用                                                                                                                                                                                                                                               | UX          |
+| F-2  | 移动方式                                                                                                | **已对齐**：点地面走、点角色走近并开始对话；摇杆在设置里                                                                                                                                                                                                                     | UX          |
+| F-3  | 麦克风什么时候开                                                                                        | **暂定按 UX 7.2**：进入对话时拿、对话之间静音、离开 2 分钟释放；S2 验证会不会再弹授权、蓝牙耳机切换卡顿、外放音量（7.4）；S-1b（2026-10-07）用了 zg 的蓝牙耳机 Bose Ultra Earbuds，但页面一直是「常开」、没测每轮开关，zg 主观上和外放没区别，所以维持暂定，以后有机会再补测 | UX、前端 S2 |
+| F-4  | 每个状态的画面；对话镜头构图；哪些浮层全屏                                                              | **已对齐**：UX 原型的 21 个状态、越肩双人镜头、层级（3D → HUD → 轻提示 → 页面 → 全屏 → 出错）                                                                                                                                                                                | UX          |
+| F-5  | 语音经 Cloud Run 代理还是前端直连 Gemini                                                                | **已对齐**：经代理，客户端无 Google 令牌                                                                                                                                                                                                                                     | 后端        |
+| F-6  | 角色语音会话怎么切                                                                                      | **已对齐**：一次只和一个角色对话；靠近 8m 发 `near` 预热，点角色发 `focus`；每局最多 1 个活跃 + 1 个预热；群像场景旁人插话用 TTS（P1）                                                                                                                                       | 后端        |
+| F-7  | 一条还是两条 WebSocket                                                                                  | **已对齐**：一条，音频二进制、其余 JSON                                                                                                                                                                                                                                      | 后端        |
+| F-8  | 访问保护方案                                                                                            | **已对齐**：邀请码登录 + 会话 Cookie（S-020），WebSocket 校验 `Origin`；前端做一个输入框的登录页                                                                                                                                                                             | 后端        |
+| F-9  | `Place.sceneRef`；记忆 `t` 换算成「一日目の夜」                                                         | **已对齐**：数据工程已把 sceneRef 和地点 ID 写进世界模型 1.0.0-draft.2；`tLabel` 由服务端生成（Day 0 是「約束の日」）                                                                                                                                                        | 数据        |
+| F-10 | 前端埋点事件名和字段                                                                                    | **已对齐**：data-design 9.3（1.2）收了前端提的全部事件，画质遥测按 D-019 补齐（第 11 节）                                                                                                                                                                                    | 数据        |
+| F-11 | ふりがな范围                                                                                            | **已对齐**：专有名词和难读词，每个场景第一次出现时注音；前端用 manifest 的小词表做（7.5），词表请数据工程出                                                                                                                                                                  | UX、数据    |
+| F-12 | 「言い直す」整轮作废（turn_retract）                                                                    | **已对齐**：后端可行，规则见 api-contract 3.6 和本文 7.5；按钮文字见 F-23                                                                                                                                                                                                    | 后端、UX    |
+| F-13 | 前端评审的 6 条（turnSeq 接续、`spot` 改名、sceneId、提交原子性、`turn_settled`、场景内走路不等叙事者） | **已对齐**：后端全部采纳（api-contract v0.3 起，第 9 节对照表）                                                                                                                                                                                                              | 后端        |
+| F-14 | 分享页的隐私边界                                                                                        | **已定**（S-026）：分享链接是 P1，邀请码阶段不开放；第一版只做保存结局卡图片                                                                                                                                                                                                 | PM          |
+| F-15 | 续玩需要的两个字段：`/v1/me.activePlaythroughId`、`welcome.lastTurn`；玩家字幕实时推送                  | **已对齐**：`/v1/me.activePlaythrough`、`welcome.lastTurn` / `pending`、玩家字幕 `final: false` 实时推（api-contract 第 1、4 节、3.3）                                                                                                                                       | 后端        |
+| F-16 | 识别改正怎么送回模型                                                                                    | **已对齐**：窗口内 `turn_retract` + `text { via: "correction", replaces }`，会话重建（api-contract 3.6）                                                                                                                                                                     | 后端        |
+| F-17 | 结局数据加「和原作的不同」                                                                              | **已对齐**：`world.contrast`、`card.contrast`（contracts 第 5 节，api-contract 2.8）                                                                                                                                                                                         | 数据、后端  |
+| F-18 | 角色走过来搭话的消息、角色先开口的 turnSeq、走动中的角色算在哪                                          | **已对齐**：`approach` / `approach_arrived` / `turn_started`，服务端 turnSeq 最高位为 1；走动中的人物算玩家所在的地点（api-contract 3.1、3.8、3.10）                                                                                                                         | 后端        |
+| F-20 | 结局卡字段的长度上限、「哪 1〜3 个角色」由服务端排序                                                    | **已对齐**：卡面字数上限按 S-051，`characterLines` 取 `rank` 最前的 1〜3 人（contracts 1.6 第 5 节，S-076）                                                                                                                                                                  | 数据        |
+| F-21 | 幕末自由说出打算的消息（第 14 节第 14 条）                                                              | **已对齐**：`act_propose` / `activity_start { purpose: "act_plan" }` → `act_plan_result`（api-contract 3.11）                                                                                                                                                                | 后端        |
+| F-22 | 结局卡比例和内容                                                                                        | **已对齐**：4:5，内容按 S-042、S-049，尺寸和字数按 S-051；插画用结局定格的一帧（10.5）                                                                                                                                                                                       | UX、PM      |
+| F-23 | 作废按钮叫什么                                                                                          | **已对齐**：人物还没开口时叫「取り消す」，人物回答之后叫「言い直す」（UX 和前端一致，UX 已发后端确认）                                                                                                                                                                       | UX、后端    |
+| F-19 | 角色走动的演出                                                                                          | **已对齐**：UX 评审的规格写进 8.6（纸条提示、最多等 20 秒、「いまは、いい」、可见事件的灰色旁白字幕）                                                                                                                                                                        | UX          |
+| F-24 | ~~写实画风的档位（D-016）~~ 已定：D-019 档 B 为底 + 强机自动升级（10.6）                                | —                                                                                                                                                                                                                                                                            | —           |
 
 ## 16. 技术验证计划
 
-| # | 验证什么 | 通过标准 | 状态 |
-|---|---|---|---|
-| S1 | 手机浏览器里能走的场景；WebGPU vs WebGL2；解像度、人数、阴影的开销 | iPhone 基准机 12 人 + 阴影 p95 ≤ 20ms；得出渲染器选择和默认画质 | 测试页已发布，等 zg 用 iPhone 跑一次（`spikes/s1-walk/README.md`）。已得：draw call 问题、meshopt 压缩率、打包体积 |
-| S2 | 语音链路（采集、降采样、播放、打断、iOS 路由、App 内浏览器、WebSocket 握手是否带 Cookie）；蓝牙耳机上麦克风常开 vs 每轮开关的音质和切换卡顿（F-3；不限 AirPods） | 本地打断 ≤ 50ms；蓝牙耳机下不断流；F-3 有数据可定；LINE 内置浏览器能否用麦克风、带不带 Cookie 有结论 | **iPhone 4G 部分已测（S-1b，2026-10-07）**：端到端、上行、出声、打断全部通过（7.7）。没有数字的：蓝牙耳机（Bose Ultra Earbuds）和外放分不开（页面上的「出声」选择没切，zg 主观没区别）；麦克风每轮开关没测，F-3 维持暂定；小声说话的字错率、离开 1 分钟的恢复、LINE 没测。测试页已加自动判断耳机（`extMicCount`），以后补测不用手选。之前的记录：和后端 S-1 合并成一次。按 D-011 用给走进物语新建的 GCP 项目、在 zg 的 Mac 上跑。先做不需要公网的部分（Mac 浏览器 + 后端 mock / 真实 Live 代理）；iPhone 4G 实测要公网地址，属于部署，到时逐次问 zg |
-| S3 | 真实美术资产的场景 | 一个正式风格场景在 zg 定的档位内（10.6）、draw call ≤ 120、基准机 p95 ≤ 33ms | 画风已定写实（D-016）；先用 S7 定档，正式美术出来后再测 |
-| S7 | 写实广场：烘焙光照、物理天空、PBR、KTX2、后处理、人物 8k / 12k / 28k 面，12 项自动计测 + 首次进入计时（`spikes/s7-realism/README.md`） | 得出 10.6 三档的帧时间，zg 看画面定档 | **完成，已定档**（D-019，10.6.1〜10.6.3）：12 项全部 60 帧，加压测出一帧 GPU 1〜4ms，iPhone 12〔推算〕4〜10ms；首次进入 13.5 秒（缓存后 8.5 秒）/ 9.05MB；第三版画面 UX 已评审通过（首屏西南角 17:30）。剩下：有 iPhone 12〜14 时再测一次（10.6.4） |
-| S4 | 字幕 + DOM 层叠在 3D 上的性能（逐字流式更新时的 INP） | 字幕刷新时帧时间不超预算 | 待做 |
-| S5 | 发热：连续 20 分钟（S-014） | 20 分钟后 p95 仍在预算内 | S1 页面可以复用 |
-| S6 | 切后台和页面回收后的恢复（S-024）：iPhone 上切后台 1 分钟 / 10 分钟、锁屏、打开别的重型 App 逼系统回收页面、LINE 内置浏览器里切走 | 2.2「恢复」一行的数字；WebGL 上下文丢失能恢复；声音一次点击能恢复 | 3D 部分可以加进 S1 页面先测；语音部分和 S2 一起 |
+| #   | 验证什么                                                                                                                                                         | 通过标准                                                                                             | 状态                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | 手机浏览器里能走的场景；WebGPU vs WebGL2；解像度、人数、阴影的开销                                                                                               | iPhone 基准机 12 人 + 阴影 p95 ≤ 20ms；得出渲染器选择和默认画质                                      | 测试页已发布，等 zg 用 iPhone 跑一次（`spikes/s1-walk/README.md`）。已得：draw call 问题、meshopt 压缩率、打包体积                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| S2  | 语音链路（采集、降采样、播放、打断、iOS 路由、App 内浏览器、WebSocket 握手是否带 Cookie）；蓝牙耳机上麦克风常开 vs 每轮开关的音质和切换卡顿（F-3；不限 AirPods） | 本地打断 ≤ 50ms；蓝牙耳机下不断流；F-3 有数据可定；LINE 内置浏览器能否用麦克风、带不带 Cookie 有结论 | **iPhone 4G 部分已测（S-1b，2026-10-07）**：端到端、上行、出声、打断全部通过（7.7）。没有数字的：蓝牙耳机（Bose Ultra Earbuds）和外放分不开（页面上的「出声」选择没切，zg 主观没区别）；麦克风每轮开关没测，F-3 维持暂定；小声说话的字错率、离开 1 分钟的恢复、LINE 没测。测试页已加自动判断耳机（`extMicCount`），以后补测不用手选。之前的记录：和后端 S-1 合并成一次。按 D-011 用给走进物语新建的 GCP 项目、在 zg 的 Mac 上跑。先做不需要公网的部分（Mac 浏览器 + 后端 mock / 真实 Live 代理）；iPhone 4G 实测要公网地址，属于部署，到时逐次问 zg |
+| S3  | 真实美术资产的场景                                                                                                                                               | 一个正式风格场景在 zg 定的档位内（10.6）、draw call ≤ 120、基准机 p95 ≤ 33ms                         | 画风已定写实（D-016）；先用 S7 定档，正式美术出来后再测                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| S7  | 写实广场：烘焙光照、物理天空、PBR、KTX2、后处理、人物 8k / 12k / 28k 面，12 项自动计测 + 首次进入计时（`spikes/s7-realism/README.md`）                           | 得出 10.6 三档的帧时间，zg 看画面定档                                                                | **完成，已定档**（D-019，10.6.1〜10.6.3）：12 项全部 60 帧，加压测出一帧 GPU 1〜4ms，iPhone 12〔推算〕4〜10ms；首次进入 13.5 秒（缓存后 8.5 秒）/ 9.05MB；第三版画面 UX 已评审通过（首屏西南角 17:30）。剩下：有 iPhone 12〜14 时再测一次（10.6.4）                                                                                                                                                                                                                                                                                                 |
+| S4  | 字幕 + DOM 层叠在 3D 上的性能（逐字流式更新时的 INP）                                                                                                            | 字幕刷新时帧时间不超预算                                                                             | 待做                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| S5  | 发热：连续 20 分钟（S-014）                                                                                                                                      | 20 分钟后 p95 仍在预算内                                                                             | S1 页面可以复用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| S6  | 切后台和页面回收后的恢复（S-024）：iPhone 上切后台 1 分钟 / 10 分钟、锁屏、打开别的重型 App 逼系统回收页面、LINE 内置浏览器里切走                                | 2.2「恢复」一行的数字；WebGL 上下文丢失能恢复；声音一次点击能恢复                                    | 3D 部分可以加进 S1 页面先测；语音部分和 S2 一起                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ## 17. 风险
 
-| 风险 | 对策 |
-|---|---|
-| 美术资产超预算（draw call、贴图） | 第 8.3 节的资产预算写进美术规范；资产进库前跑 gltf-transform 检查脚本 |
-| iOS 音频路由和权限的各种怪问题 | S2 早做；所有异常都有文字兜底 |
-| 第三方 App 内浏览器不给麦克风 | 检测 + 引导 + 文字可玩通 |
-| WebGPU 在 iOS 上不稳或更慢 | S1 数据决定；代码保持两种渲染器都能跑 |
-| 对话先说、事件后判，界面上出现「被收回」的反馈 | 轻量反馈只在事件提交后出现，不在对话当下出现 |
-| 后端把一次提交拆成几条消息，前端出现中间状态 | 前端评审第 4 条；在答复之前前端按 `seq` 收齐再应用 |
-| 发热降频 | 自适应画质只降不升；控制常驻的阴影和后处理 |
-| 角色自己走动让底线机帧时间超预算 | 8.6：远处降频、画面外只更新位置；先砍阴影不砍角色；S1 的 6 / 12 / 24 人数据来判断 |
-| iOS 回收后台页面、收回 WebGL 上下文和麦克风 | 9.5 的恢复流程；Service Worker 缓存资源；S6 实测 |
-| 戴蓝牙耳机时角色声音变成电话音质 | S2 实测后定 F-3；如果常开代价太大，就每轮开关麦克风，用等待演出盖住切换 |
+| 风险                                           | 对策                                                                              |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| 美术资产超预算（draw call、贴图）              | 第 8.3 节的资产预算写进美术规范；资产进库前跑 gltf-transform 检查脚本             |
+| iOS 音频路由和权限的各种怪问题                 | S2 早做；所有异常都有文字兜底                                                     |
+| 第三方 App 内浏览器不给麦克风                  | 检测 + 引导 + 文字可玩通                                                          |
+| WebGPU 在 iOS 上不稳或更慢                     | S1 数据决定；代码保持两种渲染器都能跑                                             |
+| 对话先说、事件后判，界面上出现「被收回」的反馈 | 轻量反馈只在事件提交后出现，不在对话当下出现                                      |
+| 后端把一次提交拆成几条消息，前端出现中间状态   | 前端评审第 4 条；在答复之前前端按 `seq` 收齐再应用                                |
+| 发热降频                                       | 自适应画质只降不升；控制常驻的阴影和后处理                                        |
+| 角色自己走动让底线机帧时间超预算               | 8.6：远处降频、画面外只更新位置；先砍阴影不砍角色；S1 的 6 / 12 / 24 人数据来判断 |
+| iOS 回收后台页面、收回 WebGL 上下文和麦克风    | 9.5 的恢复流程；Service Worker 缓存资源；S6 实测                                  |
+| 戴蓝牙耳机时角色声音变成电话音质               | S2 实测后定 F-3；如果常开代价太大，就每轮开关麦克风，用等待演出盖住切换           |
 
 ## 附录：证据与来源
 

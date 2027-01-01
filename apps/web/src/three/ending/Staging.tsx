@@ -119,7 +119,7 @@ export default function Staging({ scene }: { scene: LoadedScene }) {
         n: number;
         done: (b: ImageBitmap | null) => void;
       }[],
-      torches: [] as { light: PointLight; flame: Sprite }[],
+      torches: [] as { light: PointLight; flame: Sprite; pole: Mesh }[],
       rope: null as Mesh | null,
       ropeOn: false,
       crowd: null as Promise<CrowdVerbs | null> | null,
@@ -206,7 +206,7 @@ export default function Staging({ scene }: { scene: LoadedScene }) {
       );
       pole.position.set(x, (y + ground) / 2, z);
       group.add(light, flame, pole);
-      stage.torches.push({ light, flame });
+      stage.torches.push({ light, flame, pole });
     }
     const rope = new Mesh(
       new CylinderGeometry(0.012, 0.012, 1, 5),
@@ -330,7 +330,13 @@ export default function Staging({ scene }: { scene: LoadedScene }) {
       three.remove(group);
       for (const a of stage.actors.values()) a.body?.dispose();
       stage.actors.clear();
-      for (const t of stage.torches) t.flame.material.dispose();
+      for (const t of stage.torches) {
+        t.flame.material.dispose();
+        t.pole.geometry.dispose();
+      }
+      wood.dispose();
+      rope.geometry.dispose();
+      rope.material.dispose();
       flameMap.dispose();
       stage.torches = [];
       for (const c of stage.captures) c.done(null);

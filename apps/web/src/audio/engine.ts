@@ -140,7 +140,7 @@ export class AudioEngine implements AudioPort {
     s.connect(ctx.destination);
     s.start();
     if (!this.stream) setSessionType("playback");
-    void this.load();
+    this.load().catch((e: unknown) => console.warn("[audio] worklets", e));
   }
 
   // back on the page (frontend-design 9.5): false when the sound needs a tap to come back. A context that never
@@ -202,7 +202,11 @@ export class AudioEngine implements AudioPort {
       const early = this.early;
       this.early = [];
       for (const e of early) this.play(e.tag, e.samples);
-    })();
+    })().catch((e: unknown) => {
+      this.loading = null; // the next tap tries again
+      this.early = [];
+      throw e;
+    });
     return this.loading;
   }
 
@@ -300,6 +304,7 @@ export class AudioEngine implements AudioPort {
   }
 
   fadeOut(ms: number): void {
+    this.early = [];
     const ctx = this.ctx;
     const bus = this.bus;
     if (!ctx || !bus) return;
@@ -329,7 +334,7 @@ export class AudioEngine implements AudioPort {
   }
 
   playing(): boolean {
-    return this.isPlaying || !!this.clipNode;
+    return this.isPlaying || !!this.clipNode || this.early.length > 0;
   }
 
   private ms(samples: number): number {

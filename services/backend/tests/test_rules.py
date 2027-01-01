@@ -414,7 +414,10 @@ def test_the_fixed_narration_says_what_was_done() -> None:
         == "あなたは、王城へ向かった。"
     )
     moved = {"kind": "move", "completedActions": ["村の牧童はメロスの家と羊小屋へ移った"]}
-    assert narrate_line(moved, "done") == "あなたは、メロスの家と羊小屋へ移った。"
+    assert narrate_line(moved, "done") == "あなたは、メロスの家と羊小屋へ来た。"
+    # a rewritten candidate may be about someone else: that is not said of the player
+    other = {**prep, "role": "村の牧童", "completedActions": ["老爺は首を横に振った"]}
+    assert narrate_line(other, "done") == NARRATE_LINES["done"]
     assert narrate_line({"kind": "wait"}, "done") == "時が過ぎるのを、静かに待った。"
     # someone else's action from an extracted act is not the player's
     assert narrate_line({"kind": "help", "completedActions": ["メロスは立ち上がった"]}, "done") == NARRATE_LINES["done"]

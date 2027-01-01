@@ -49,13 +49,19 @@ export class Recover extends Component<
   }
   override render() {
     if (!this.state.failed) return this.props.children;
+    const inStory = /^\/(play|ending)\//.test(location.pathname);
     return (
       <div className="page" role="alert">
         <div className="page-body">
-          <p>{copy["page.failed"]}</p>
+          <p>{copy[inStory ? "page.failed" : "page.failedHome"]}</p>
           <button className="primary" onClick={() => location.reload()}>
             {copy["page.reload"]}
           </button>
+          {location.pathname !== "/" && (
+            <button onClick={() => location.assign("/")}>
+              {copy["page.home"]}
+            </button>
+          )}
         </div>
       </div>
     );

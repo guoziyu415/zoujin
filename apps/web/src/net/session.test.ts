@@ -200,6 +200,8 @@ describe("world action requests", () => {
       status: "partial",
       minutes: 10,
     });
+    s.focus("char.melos"); // its result leaves the screen to the conversation
+    expect(useUi.getState().worldAction).toBeNull();
     s.stop();
   });
 

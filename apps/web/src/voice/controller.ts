@@ -41,6 +41,7 @@ type Rec = {
   id: string;
   seq: number; // 0 until sent
   kind: Turn["kind"];
+  greet?: boolean; // the press that started the conversation
   character: string | null;
   text?: string; // a typed turn's words, while it may still need sending
   via?: Api.TextMessage["via"];
@@ -331,9 +332,12 @@ export class VoiceController {
 
   // —— the talk key (ux-design 7.1) ——
 
-  press(): void {
+  // greet: the press that started the conversation (the key said 「話しかける」); held, its words go too, and a light
+  // tap is only the greeting, not a slip
+  press(greet = false): void {
     if (this.holding || !canPress(this.state())) return;
     this.hold(false);
+    if (greet && this.holding) (this.holding as Rec).greet = true;
   }
 
   // —— the act end's spoken plan (ux-design 4.4, api-contract 3.11) ——
@@ -423,7 +427,11 @@ export class VoiceController {
       if (short) {
         // a slip: no line, no count (it isn't a turn the player meant)
         this.forget(r);
-        useVoice.setState({ turn: null, player: null, note: "tooShort" });
+        useVoice.setState({
+          turn: null,
+          player: null,
+          note: r.greet ? null : "tooShort",
+        });
         clearTimeout(this.noteTimer);
         this.noteTimer = setTimeout(
           () => useVoice.setState({ note: null }),
@@ -1146,7 +1154,12 @@ export class VoiceController {
     if (this.cur !== r || r.drop || r.audibleAt !== undefined) return;
     r.noVoice = true;
     this.caption(r, true);
-    this.setTurn(r, { phase: "done", audio: false, ended: true });
+    this.setTurn(r, {
+      phase: "done",
+      audio: false,
+      ended: true,
+      noResponse: false,
+    });
     this.report(r, false);
   }
 

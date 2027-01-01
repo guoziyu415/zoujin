@@ -26,15 +26,22 @@ zg から、中国語が残っていることと、実際に遊ぶとバグが�
 | The village of act 3 is completely black / 第三幕の村が真っ黒 | The gateway answered 404 for its light packs; night ground also had no light (`manifest.py`, `village/outdoorLight.ts`) / ゲートウェイが光のパックに 404 を返していた。夜の地面にも光がなかった |
 | The first line is silent / 最初の台詞の音が出ない | Voice that came before the audio was ready was dropped; it now waits (`audio/engine.ts`). With no sound at all, the words still show and the talk key is free again / 準備前に届いた声を捨てていたので、ためておく。音がまったく出ないときも文字を出し、話すボタンを使えるようにする |
 | A blank page after an update or a lost connection / 更新や切断のあとの白い画面 | `app/Recover.tsx`: reloads once by itself, or says so and offers it. One missing scene file no longer blacks out the scene / 一度だけ自分で読み直すか、知らせてボタンを出す。場面のファイルが一つ欠けても真っ黒にしない |
-| Standing beside someone, the key says 「人に近づくと話せます」 / 隣に立っているのに「近づくと話せます」 | The key shows 「話しかける」 and starts the conversation (`TalkKey.tsx`) / 「話しかける」と出て、押すと会話が始まる |
+| Standing beside someone, the key says 「人に近づくと話せます」 / 隣に立っているのに「近づくと話せます」 | The key shows 「話しかける」 and starts the conversation; held, it records the first words at once (`TalkKey.tsx`) / 「話しかける」と出て、押すと会話が始まる。押し続ければ最初のひと言からそのまま録れる |
 | People stand inside each other / 人が重なって立つ | Everyone has a spot of their own in a scene (`Scene.homes`, `world.py`) / 場面ごとに一人ずつ自分の立ち位置を持つ |
-| The first speaker is not there / 最初に話す人がそこにいない | The shepherd boy's game starts as メロス arrives (`start_effects`); after running out with him he is at the river too (`with_companion`) / 牧童の開始時にメロスが村に着く。一緒に走り出たあとは川岸にもメロスがいる |
+| The first speaker is not there / 最初に話す人がそこにいない | The shepherd boy's game starts as メロス arrives (`start_effects`); who you talk to in the same scene counts as being there (`rules.py`, R7); after running out with him he is at the river too (`with_companion`) / 牧童の開始時にメロスが村に着く。同じ場面で話している相手は、その場にいるものとして扱う。一緒に走り出たあとは川岸にもメロスがいる |
 | Waiting next to the wedding skips it / 婚礼の隣で待つと婚礼が飛ぶ | `wait` stops at the next beat of the scene, not only of the exact place / 「時を進める」は場所ではなく場面の次のビートで止まる |
 | The old conversation stays after hours have passed, the same line twice / 何時間たっても前の会話が残る、同じ文が二度出る | Cleared when time moves; the same line in a row shows once (`net/session.ts`) / 時間が動いたら消す。同じ文は続けて出さない |
 | The camera is behind a post, a staff or a wall; faces black at night / カメラが柱・杖・壁に隠れる、夜は顔が真っ黒 | More positions are tried, with a soft light on the face at night (`talkShot.ts`, `CameraRig.tsx`) / 位置の候補を増やし、夜は顔にやわらかい光を当てる |
 | The king and the hostage are squashed instead of sitting / 王と人質が座らずにつぶれている | Real sitting and kneeling poses (`cast/seat.ts`) / 座る・ひざまずく姿勢を作った |
 | The ending plays where the player happens to be / 結末がプレイヤーのいる場所で始まってしまう | It moves to the execution ground first (`ending/where.ts`) / 先に刑場へ移る |
 | Chinese in the service and the story data / サーバーと物語データの中国語 | Translated. What is left is in docs, the evals tools, `infra/deploy` messages and old test comments; none of it reaches a player / 翻訳した。残りは文書、評価ツール、`infra/deploy` のメッセージ、古いテストのコメントだけで、プレイヤーには見えない |
+
+**Known, not fixed yet / わかっているが、まだ直していないこと**
+
+- The talk key doesn't show whom it will speak to when several people are near; only the screen reader's name says it.
+  近くに何人もいるとき、話すボタンが誰に向くのか画面では分からない（読み上げ用の名前にだけ入っている）。
+- The cost of the night light on a real phone, and iOS Safari, are not measured.
+  夜の光がスマートフォンの実機でどれだけ重いか、iOS Safari でどう動くかは測っていない。
 
 **How to play it locally / ローカルでの遊び方**: `ZJ_MODEL=fake ZJ_LIVE=fake ZJ_DEV=1` for both services, a PostgreSQL, and the scene and cast packs (not in git). Never run pytest against the database of a running game: the tests empty it.
 両方のサービスに `ZJ_MODEL=fake ZJ_LIVE=fake ZJ_DEV=1`、PostgreSQL、場面と人物のパック（git には入っていない）が必要。遊んでいる局のデータベースに pytest を向けない：テストが中身を消す。

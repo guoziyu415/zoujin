@@ -4,7 +4,15 @@
 // socket; leaving closes both.
 import type { Api } from "@zoujin/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { flags } from "../app/flags";
 import {
   libraryQuery,
@@ -43,6 +51,24 @@ import { useVoiceState } from "../voice/useVoiceState";
 import { keepScenes } from "../sw/register";
 
 const WorldScreen = lazy(() => import("./WorldScreen"));
+
+// something in the 3D fell over (one of its chunks didn't come): the picture goes, the conversation stays
+class SceneGuard extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(e: unknown) {
+    console.error(e);
+    useUi.setState({ scene: "failed" });
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export default function PlayScreen({ pid }: { pid: string }) {
   const qc = useQueryClient();
@@ -148,9 +174,11 @@ export default function PlayScreen({ pid }: { pid: string }) {
     >
       <div className="world-3d" aria-hidden="true">
         {!flags.no3d && manifest.isSuccess && (
-          <Suspense fallback={null}>
-            <WorldScreen embedded packs={manifest.data?.scenes} />
-          </Suspense>
+          <SceneGuard>
+            <Suspense fallback={null}>
+              <WorldScreen embedded packs={manifest.data?.scenes} />
+            </Suspense>
+          </SceneGuard>
         )}
       </div>
       <div className="hud-top" inert={paused || covered} hidden={staging}>
@@ -235,7 +263,7 @@ function Controls({ names }: { names: Record<string, string> }) {
         </>
       ) : (
         <>
-          {!(textOpen && focus) && <TalkKey />}
+          {!(textOpen && focus) && <TalkKey names={names} />}
           <SafetyHint where="landscape" />
           <TextInput primary={false} />
         </>

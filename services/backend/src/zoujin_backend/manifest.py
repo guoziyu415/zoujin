@@ -180,7 +180,7 @@ def _reach(root: Path, folder: Path, entry: Path) -> tuple[str, ...] | None:
         subs = [*index.get("packs", []), *index.get("subPacks", [])]
         refs = [(folder / p["manifest"]).parent for p in subs]
         refs += [root / name for name in index.get("sharedPacks", [])]
-    except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):  # ValueError: not JSON, not UTF-8
         log.info(
             "manifest: can't read %s of scene directory %s; left out / "
             "manifest：%s（シーンディレクトリ %s）が読めないので出さない",

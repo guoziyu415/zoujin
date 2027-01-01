@@ -51,6 +51,7 @@ export const copy = {
   "nearby.button": "近くの人",
   "nearby.title": "近くの人と、調べられるもの",
   "nearby.talk": "話しかける",
+  "nearby.talkTo": "{name}に話しかける",
   "nearby.examine": "調べる",
   "nearby.empty": "近くに話せる人がいません。人の近くへ歩いてください。",
   "action.button": "行動・移動",
@@ -66,6 +67,8 @@ export const copy = {
   "action.back": "行動の一覧に戻る",
   "action.minutes": "物語の中で約{n}分",
   "action.elapsed": "{n}分経過",
+  "action.elapsed.hours": "約{n}時間経過",
+  "action.elapsed.hoursHalf": "約{n}時間半経過",
   "action.checkNote":
     "この行動を試します。人物や場所の状況によっては、断られたり、一部だけできたりします。",
   "action.changed":
@@ -151,9 +154,11 @@ export const copy = {
   "net.failed": "通信できませんでした。",
   "page.failed":
     "ページをひらけませんでした。ここまでの物語は保存されています。",
+  "page.failedHome": "ページをひらけませんでした。",
   "page.reload": "もう一度ひらく",
+  "page.home": "書斎に戻る",
   "scene.failed":
-    "場面の絵を読み込めませんでした。会話はこのまま続けられます。",
+    "場面の絵を読み込めませんでした。「近くの人」から、このまま話せます。",
   "tab.taken": "別の画面でこの物語が開かれました",
   "tab.takeBack": "この画面で続ける",
   "resume.tap": "タップして続ける",
@@ -184,7 +189,7 @@ export const copy = {
   "actEnd.propose.thinking": "考えをめぐらせている……",
   "actEnd.propose.notHeard":
     "声が届かなかったようです。もう一度、聞かせてください。",
-  "actEnd.propose.alt": "かわりに――「{label}」",
+  "actEnd.propose.alt": "かわりに──「{label}」",
   "actEnd.propose.alt.yes": "そうする",
   "actEnd.propose.alt.no": "ほかの道を選ぶ",
   "actEnd.propose.giveUp": "夜が更けていく。どこへ行くか、決めねばならない。",

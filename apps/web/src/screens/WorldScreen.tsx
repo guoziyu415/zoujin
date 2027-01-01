@@ -33,9 +33,10 @@ export default function WorldScreen({
       void import("../three/dev/sandbox").then((m) => m.startSandbox());
   }, [embedded]);
   const [stage, setStage] = useState<LoadStage>("loading");
-  const onStage = useCallback((s: LoadStage) => {
+  const onStage = useCallback((s: LoadStage, sceneId: string | null) => {
     setStage(s);
-    useUi.setState({ scene: s });
+    const shown = s === "walkable" || s === "ready";
+    useUi.setState({ scene: s, shownScene: shown ? sceneId : null });
   }, []);
   // the pixel ratio follows the quality level at once (10.6.3): L0 1.25, L1 1.5, L2 2, L3 the screen's own
   const level = useQuality((s) => s.level);

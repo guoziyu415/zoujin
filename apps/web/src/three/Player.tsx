@@ -64,11 +64,13 @@ export function Player({ scene }: { scene: LoadedScene }) {
         stand,
         () => useQuality.getState().assetTier === "high",
       );
+      cast.body.own = true;
     });
     return () => {
       live = false;
       cast.body?.dispose();
       cast.body = null;
+      body.userData.face = undefined;
       if (stand.parent !== body) body.add(stand);
     };
   }, [roleId, gl, body, stand, cast]);
@@ -352,6 +354,12 @@ export function Player({ scene }: { scene: LoadedScene }) {
     },
     [look],
   );
+  useEffect(() => {
+    rig.me = body;
+    return () => {
+      if (rig.me === body) rig.me = null;
+    };
+  }, [body]);
   const lookAround = (now: number) => {
     if (now - look.at < LOOK_MS) return;
     look.at = now;

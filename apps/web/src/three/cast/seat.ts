@@ -37,8 +37,8 @@ export const SEATS: Record<Seat, Pose> = {
   ground: both(0.16, {
     thigh: [0.2, 0.66, 0.76],
     calf: [0.02, -0.88, 0.42],
-    upperarm: [0.14, -0.72, 0.6],
-    lowerarm: [-0.42, 0.12, 0.9],
+    upperarm: [0.2, -0.93, 0.3],
+    lowerarm: [-0.5, 0.35, 0.8],
   }),
   // down on the right knee
   knee: {

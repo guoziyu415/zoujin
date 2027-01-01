@@ -401,7 +401,9 @@ def test_deleting_a_promise_memory_voids_the_promise(env: Env, monkeypatch: pyte
     (m,) = s.memories(OLD)
     assert m["text"] == "" and m["deletedAt"] and SCHEMAS.errors(*MEMORY_ITEM, m) == []
     assert metrics(env, s.pid)["memories_deleted"] == 1
-    with pytest.raises(ValueError, match="has no memory derived from this step"):  # 删过的不再删，评测报错（不静默成功）
+    with pytest.raises(
+        ValueError, match="has no memory derived from this step"
+    ):  # 删过的不再删，评测报错（不静默成功）
         s.delete_memory(OLD, 1)
 
 

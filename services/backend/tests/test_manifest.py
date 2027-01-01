@@ -254,6 +254,13 @@ def test_an_index_json_pack_versions_everything_it_reaches(tmp_path: Path) -> No
     assert scene_packs(root, ["scene.syracuse-square"])["scene.syracuse-square"].version == square
 
 
+def test_an_unreadable_entry_leaves_the_scene_out(tmp_path: Path) -> None:
+    root = packs(tmp_path)
+    road(root)
+    (root / "road-river" / "index.json").write_bytes(b"\xff\xfe{}")
+    assert list(scene_packs(root, ["scene.syracuse-square", "scene.road-river"])) == ["scene.syracuse-square"]
+
+
 def test_a_scene_json_pack_serves_its_shared_and_light_packs(tmp_path: Path) -> None:
     """The village is its own pack (`scene.json`) and takes textures from road-common and its light from sub-packs. They
     got 404, and the whole act stayed black.

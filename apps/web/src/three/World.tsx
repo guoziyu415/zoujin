@@ -53,12 +53,14 @@ export type ScenePacks = readonly { sceneId: string; assetUrl: string }[];
 
 // the plaza is the first entry; every other scene loads through scene/extra.ts, its own chunk (F-10)
 const extra = () => import("./scene/extra");
+const RETRY_MS = [5000, 20_000];
+const prefetchPack = () => import("./scene/prefetch");
 
 export function World({
   onStage,
   packs,
 }: {
-  onStage: (s: LoadStage) => void;
+  onStage: (s: LoadStage, sceneId: string | null) => void;
   packs?: ScenePacks | undefined; // the book manifest's scenes (2.1), for the pack URLs
 }) {
   const { gl, scene: three, camera } = useThree();
@@ -83,7 +85,7 @@ export function World({
     const t0 = performance.now();
     const stage = (s: LoadStage) => {
       loadInfo.stage = s;
-      onStage(s);
+      onStage(s, sceneId ?? null);
     };
     const bytes = (n: number) => (loadInfo.bytes = n);
     stage("loading"); // a scene change (F-17): the old one is gone until the new one can be walked
@@ -107,10 +109,11 @@ export function World({
         );
         const tc = performance.now();
         await gl.compileAsync(three, camera);
+        if (!alive) return;
         loadInfo.compileMs = Math.round(performance.now() - tc);
         loadInfo.walkableMs = Math.round(performance.now() - t0);
         stage("walkable");
-        await loadDetail(s, gl, bytes);
+        let missing = await loadDetail(s, gl, bytes);
         if (!alive) return;
         const tc2 = performance.now();
         await gl.compileAsync(three, camera);
@@ -126,9 +129,18 @@ export function World({
         checkHigh.current();
         // the last act away from the plaza: its pack ahead of time, so the ending doesn't start with a wait
         if (!plaza && act === STAGE.act && stageUrl)
-          void import("./scene/prefetch")
+          void prefetchPack()
             .then((m) => m.prefetch(stageUrl))
             .catch(() => {});
+        // textures that didn't come (the network dropped just after the entry pack) are asked for again
+        for (const wait of RETRY_MS) {
+          if (!missing) break;
+          await new Promise((r) => setTimeout(r, wait));
+          if (!alive) return;
+          missing = await loadDetail(s, gl, bytes);
+          if (!alive) return;
+          await applyTier(s, useQuality.getState().assetTier);
+        }
       })
       .catch((e: unknown) => {
         console.error(e);
@@ -143,7 +155,7 @@ export function World({
       setScene(null);
       void extra().then((m) => m.dispose(l));
     };
-  }, [base, plaza, act, stageUrl, gl, three, camera, onStage]);
+  }, [base, sceneId, plaza, act, stageUrl, gl, three, camera, onStage]);
 
   // the high tier's textures: downloaded in the background once the level is L2 / L3, swapped at a cut (quality.ts)
   useEffect(() => {

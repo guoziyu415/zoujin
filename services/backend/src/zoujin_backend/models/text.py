@@ -190,8 +190,12 @@ def narrate_line(act: Mapping[str, Any], status: str) -> str:
         return WAITED_LINE
     done = act.get("completedActions") or []
     if status == "done" and done and ("intendedAction" in act or kind in ("go", "give", "move")):
-        rest = str(done[0]).partition("は")[2].lstrip("、").rstrip("。")
-        if rest:
+        subject, _, rest = str(done[0]).partition("は")
+        rest = rest.lstrip("、").rstrip("。")
+        if kind == "move":
+            rest = rest.removesuffix("へ移った") + "へ来た"  # 移った alone sounds like moving house
+        # a rewritten candidate may be about someone else / 書き直された候補は別の人のことかもしれない
+        if rest and subject == act.get("role", subject):
             return f"あなたは、{rest}。"
     return NARRATE_LINES.get(status, NARRATE_LINES["done"])
 

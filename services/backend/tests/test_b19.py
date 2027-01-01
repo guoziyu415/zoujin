@@ -10,9 +10,11 @@ from __future__ import annotations
 import pytest
 from zoujin_backend.config import REPO
 from zoujin_backend.gateway import brief
-from zoujin_backend.narrator import roles
+from zoujin_backend.narrator import roles, rules
+from zoujin_backend.narrator.pipeline import TurnInput
+from zoujin_backend.projection import snapshot
 from zoujin_backend.world import Library
-from zoujin_worldsim import SimState, initial_state, opening
+from zoujin_worldsim import SimState, apply, initial_state, opening
 
 DRAFT = REPO / "worlds" / "hashire-merosu" / "1.0.0-draft" / "world.json"
 LIB = Library(REPO / "worlds", REPO / "assets" / "scenes", DRAFT)
@@ -91,3 +93,40 @@ def test_the_opener_is_there_when_the_game_starts() -> None:
     assert roles.start_effects(BOOK, state) == [
         {"op": "relocate", "character": "char.melos", "place": "place.melos-home", "spot": "road-arrive"}
     ]
+
+
+def _started() -> SimState:
+    state = settled("role.shepherd-boy")
+    event = {"t": state["t"], "type": "action", "actor": "system", "effects": roles.start_effects(BOOK, state)}
+    return apply(BOOK.world, state, event)
+
+
+def test_the_first_talk_with_melos_counts() -> None:
+    """Melos stands a few steps away, over the edge of the next place, and speaks first: R7 used to say he isn't here,
+    so nothing said in the first conversation was kept."""
+    state = _started()
+    assert state["vars"]["var.player.location"] == "place.village"
+    assert state["locations"]["char.melos"] == "place.melos-home"
+    said = {
+        "actor": "char.melos",
+        "type": "say",
+        "origin": "dialogue",
+        "t": state["t"],
+        "summary": "メロスは礼を言った",
+    }
+    said |= {"causes": [], "effects": []}
+    assert rules.judge(BOOK.world, state, said, turn=TurnInput("char.melos", "やあ").rules) == []
+    hits = rules.judge(BOOK.world, state, said, turn=TurnInput("char.sister", "やあ").rules)
+    assert [h.rule for h in hits] == ["R7-capability"]  # only the one talked with
+    # someone in another scene stays out of reach, talked with or not
+    far = {**said, "actor": "char.king"}
+    assert rules.judge(BOOK.world, state, far, turn=TurnInput("char.king", "やあ").rules) != []
+
+
+def test_nobody_is_put_inside_the_player() -> None:
+    """After a reload at Melos's house, where he stands on the spot the player would arrive at."""
+    state = _started()
+    state["vars"]["var.player.location"] = "place.melos-home"
+    snap = snapshot(BOOK, "pt", "role.shepherd-boy", "active", state, 1, None)
+    spots = [c["spot"] for c in snap["characters"] if "spot" in c]
+    assert "road-arrive" in spots and snap["player"]["spot"] not in spots

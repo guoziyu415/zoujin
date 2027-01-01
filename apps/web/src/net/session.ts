@@ -182,6 +182,10 @@ export class Session {
       session: { character, status: "none" },
       suggestions: null,
     });
+    // what an action did before the conversation leaves the screen to it
+    const done = useUi.getState().worldAction?.status;
+    if (done && done !== "pending" && done !== "unknown")
+      useUi.setState({ worldAction: null });
     this.live.send({ type: "focus", character });
     this.voice.focused(character);
   }

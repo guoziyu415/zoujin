@@ -60,6 +60,8 @@ export function CameraRig({ blockers }: { blockers: Object3D[] }) {
       stand: { side: 0, back: 0 } as Stand,
       sideFor: new Vector3(Infinity, 0, 0),
       sideFrom: new Vector3(),
+      // and the shot's measures then: the castle's come a frame late, and a phone is turned
+      standFor: { back: 0, camY: 0, fov: 0, aspect: 0 },
       lastFixed: null as unknown,
     }),
     [],
@@ -128,7 +130,10 @@ export function CameraRig({ blockers }: { blockers: Object3D[] }) {
       Math.min(1, dt * 3);
     let fov: number;
     if (talking) {
-      // over the shoulder: the person's face in the upper third, the player's shoulder bottom left (8.4, UX)
+      // over the shoulder: the person's face in the upper third, the player's shoulder bottom left (8.4, UX). Around
+      // where the player's head is: kneeling or bowed, it is well in front of the feet
+      const own = rig.me?.userData.face as Vector3 | undefined;
+      if (own) tmp.head.set(p.x + own.x, tmp.head.y, p.z + own.z);
       const face = talking.position.clone();
       const seen = talking.userData.face as Vector3 | undefined; // a real body's (cast/CastBody.ts)
       const staged = talking.userData.faceY as number | undefined; // a stand-in in the castle's poses
@@ -147,19 +152,24 @@ export function CameraRig({ blockers }: { blockers: Object3D[] }) {
           .addScaledVector(tmp.dir, -at.back)
           .addScaledVector(right, at.side)
           .setY(camY);
+      const aspect = size.width / size.height;
+      const at = tmp.standFor;
       if (
         tmp.sideFor.distanceToSquared(face) > 0.04 ||
-        tmp.sideFrom.distanceToSquared(tmp.head) > 0.04
+        tmp.sideFrom.distanceToSquared(tmp.head) > 0.04 ||
+        at.back !== back ||
+        at.fov !== fov ||
+        at.aspect !== aspect ||
+        Math.abs(at.camY - camY) > 0.2
       ) {
+        tmp.standFor = { back, camY, fov, aspect };
         tmp.sideFor.copy(face);
         tmp.sideFrom.copy(tmp.head);
         // portrait: far enough to the side that the player's head is just out of frame and only the shoulder shows
         const role = useWorld.getState().world?.player.roleId ?? "";
         const side =
           firstSide(HOLDS_RIGHT.has(role)) *
-          (portrait
-            ? shoulderSide(apart, fov, size.width / size.height, back)
-            : 0.55);
+          (portrait ? shoulderSide(apart, fov, aspect, back) : 0.55);
         // from there the person's whole head has to be in sight: not behind a stall's post or a wall's corner
         const clear = (at: Stand) =>
           [-0.16, 0, 0.16].every((w) => {

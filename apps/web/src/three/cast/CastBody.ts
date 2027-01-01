@@ -95,6 +95,7 @@ export class CastBody {
   private talk: Version | null = null;
   private clips: AnimationClip[] | null = null;
   private talkWanted = false;
+  own = false; // the player's own: where its head is matters in every conversation
   private t = 0;
   private seat: Seat | null = null;
   private down: number | null = null; // 0 standing .. 1 sitting
@@ -206,7 +207,7 @@ export class CastBody {
     if (a.sprint) a.sprint.setEffectiveWeight(0);
     v.mixer.update(dt);
     this.sitDown(v.root, dt);
-    if (this.talkWanted && v.head) this.face(v.head, dt);
+    if ((this.talkWanted || this.own) && v.head) this.face(v.head, dt);
     if (!v.morphs.length) return;
     const mouth = voice > 0 ? mouthWeights(voice, this.t) : null;
     const blink = blinkAt(this.t, this.seed);

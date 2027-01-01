@@ -49,4 +49,5 @@ export const rig = {
   camera: null as PerspectiveCamera | null, // CameraRig's, for the test hook
   keys: new Set<string>(),
   people: null as Object3D | null, // the scene's other people (Player.tsx)
+  me: null as Object3D | null, // the player's own body (Player.tsx)
 };

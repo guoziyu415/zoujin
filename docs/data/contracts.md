@@ -12,26 +12,26 @@ UX、前端请看第 2.8 节（幕）、第 4 节（记忆）、第 5 节（结�
 
 ## 0. 通用约定
 
-| 约定 | 内容 |
-|---|---|
-| 格式 | JSON；每个契约有 JSON Schema（放在 `packages/contracts/schemas/data/*.schema.json`，CI 校验）。本文用 TypeScript 风格写，便于阅读 |
-| 版本 | 每个文档带 `schemaVersion`（写入时的契约版本，现在是 `"1.6"`；1.1 起新增的字段都是可选的，旧版本写的文档按新版本读仍然合法）；世界模型另带 `worldModelVersion`（内容版本，如 `"hashire-merosu@1.0.0"`） |
-| 静态 ID | 世界模型里的 ID 用小写短横线 slug，带类型前缀：`char.king`、`place.syracuse-square`、`scene.village`、`act.2`、`beat.03`、`fact.promise`、`var.hostage.fate`、`role.traveler`、`edge.10-11`、`exit.1.road` 幕末去处、`rule.no-resurrection` 全局规则；（1.1）`aid.melos.shortcut` 互助、`promise.melos.return` 约定模板、`aff.river-hold` 情境动作、`item.water` 物品；（1.7）`piece.gate-taken` 固定演出、`obj.workshop-door` 可调查物。世界结局的 ID 不带前缀（`canon-reunion`）。（1.6 写清）状态变量 ID 的段里可以用驼峰：`var.player.companionOf`、`var.player.knowsShortcut`、`var.melos.knowsTyranny`（`world.json` 已在用） |
-| 运行时 ID | 前缀 + ULID（按时间可排序）：`pt_…` 一局、`turn_…` 一轮、`ev_…` 事件、`mem_…` 记忆、`utt_…` 一句话、`end_…` 结局；（1.1）`prm_…` 约定、`rf_…` 本局即兴设定 |
-| 故事时间 | `t` = 从 Day 0（约束之日）00:00 起算的故事分钟数。期限是 Day 3 日没 = `5460`（2.6 节）。时间只由事件推进，不随真实时间流动（S-021） |
-| 时间的说法 | `tLabel` 按世界模型的 `clock.labels` 生成，如 `t=1380` →「約束の日・夜」，`t=5460` →「三日目・日没」（1.1：格式和时段按 UX 的表，S-037，见 2.6）。前端、記憶帳、结局都用同一个规则 |
-| 真实时间 | `recordedAt`，ISO 8601 UTC，只用于审计和分析，不参与故事逻辑 |
-| 语言 | 玩家看得到的文字（`summary`、记忆 `text`、结局文字、`tLabel`、関係 `label`）一律日语（S-008） |
-| 出处 | 见下面的 `Cite`。世界模型里来自原文的每条内容至少一个 `Cite`（A-003） |
-| 不可信文本 | 玩家原话只存在 `Utterance` 里（可删除）。其他契约只引用 `utt_` ID，或存叙事者写的中性日语摘要。任何契约字段都不能被当作指令拼进 Agent 的系统提示（A-004） |
-| 个人信息 | `Event.summary`、`MemoryItem.text`、`Ending` 的全部文字字段**不得包含现实中的个人信息**（真名、住址、电话、学校、账号等）。事件只追加、删不掉，所以必须在写入前就干净；违反即自检 R6 失败，评测 E8 覆盖 |
+| 约定       | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 格式       | JSON；每个契约有 JSON Schema（放在 `packages/contracts/schemas/data/*.schema.json`，CI 校验）。本文用 TypeScript 风格写，便于阅读                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 版本       | 每个文档带 `schemaVersion`（写入时的契约版本，现在是 `"1.6"`；1.1 起新增的字段都是可选的，旧版本写的文档按新版本读仍然合法）；世界模型另带 `worldModelVersion`（内容版本，如 `"hashire-merosu@1.0.0"`）                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 静态 ID    | 世界模型里的 ID 用小写短横线 slug，带类型前缀：`char.king`、`place.syracuse-square`、`scene.village`、`act.2`、`beat.03`、`fact.promise`、`var.hostage.fate`、`role.traveler`、`edge.10-11`、`exit.1.road` 幕末去处、`rule.no-resurrection` 全局规则；（1.1）`aid.melos.shortcut` 互助、`promise.melos.return` 约定模板、`aff.river-hold` 情境动作、`item.water` 物品；（1.7）`piece.gate-taken` 固定演出、`obj.workshop-door` 可调查物。世界结局的 ID 不带前缀（`canon-reunion`）。（1.6 写清）状态变量 ID 的段里可以用驼峰：`var.player.companionOf`、`var.player.knowsShortcut`、`var.melos.knowsTyranny`（`world.json` 已在用） |
+| 运行时 ID  | 前缀 + ULID（按时间可排序）：`pt_…` 一局、`turn_…` 一轮、`ev_…` 事件、`mem_…` 记忆、`utt_…` 一句话、`end_…` 结局；（1.1）`prm_…` 约定、`rf_…` 本局即兴设定                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 故事时间   | `t` = 从 Day 0（约束之日）00:00 起算的故事分钟数。期限是 Day 3 日没 = `5460`（2.6 节）。时间只由事件推进，不随真实时间流动（S-021）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 时间的说法 | `tLabel` 按世界模型的 `clock.labels` 生成，如 `t=1380` →「約束の日・夜」，`t=5460` →「三日目・日没」（1.1：格式和时段按 UX 的表，S-037，见 2.6）。前端、記憶帳、结局都用同一个规则                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 真实时间   | `recordedAt`，ISO 8601 UTC，只用于审计和分析，不参与故事逻辑                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 语言       | 玩家看得到的文字（`summary`、记忆 `text`、结局文字、`tLabel`、関係 `label`）一律日语（S-008）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 出处       | 见下面的 `Cite`。世界模型里来自原文的每条内容至少一个 `Cite`（A-003）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 不可信文本 | 玩家原话只存在 `Utterance` 里（可删除）。其他契约只引用 `utt_` ID，或存叙事者写的中性日语摘要。任何契约字段都不能被当作指令拼进 Agent 的系统提示（A-004）                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 个人信息   | `Event.summary`、`MemoryItem.text`、`Ending` 的全部文字字段**不得包含现实中的个人信息**（真名、住址、电话、学校、账号等）。事件只追加、删不掉，所以必须在写入前就干净；违反即自检 R6 失败，评测 E8 覆盖                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ```ts
 // 原文出处：可以被机器校验
 type Cite = {
-  source: string;   // 原文版本 ID，如 "aozora:1567_ruby_4948@sha256:2a437c047d7f"（对规范化全文求哈希）
-  para: number;     // 规范化文本里的段落号，从 1 开始
-  quote: string;    // 原文片段，必须是该段的**精确子串**，≤ 80 字
+  source: string; // 原文版本 ID，如 "aozora:1567_ruby_4948@sha256:2a437c047d7f"（对规范化全文求哈希）
+  para: number; // 规范化文本里的段落号，从 1 开始
+  quote: string; // 原文片段，必须是该段的**精确子串**，≤ 80 字
 };
 // 校验规则：quote 必须能在 source 的第 para 段里逐字找到，否则世界模型发布失败。
 // 推断出来、原文没写的内容用 inferred: true 标出，并在 note 里写推断依据。
@@ -39,12 +39,12 @@ type Cite = {
 
 **`actor` 的含义（事件是谁做的，不是谁写的；写入方永远是叙事者）：**
 
-| actor | 含义 | 例 |
-|---|---|---|
-| `"player"` | 玩家的话或动作 | 替梅洛斯担保、选择幕末去处 |
-| 角色 ID | 角色自己的行为（从对话里提取）；（1.1）也包括没人管时按打算做的事（S-030 ①）、兑现答应你的事（S-029 ②） | `char.melos` 答应在河边等 |
-| `"system"` | 按时间表自然发生的事：到点的节拍、期限规则、幕的开始；环境的变化（钟声、天色） | Day 0 深夜塞利农提乌斯被召进城 |
-| `"narrator"` | 只用于 `correction`：叙事者撤回或修正自己已提交的事件 | — |
+| actor        | 含义                                                                                                    | 例                             |
+| ------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `"player"`   | 玩家的话或动作                                                                                          | 替梅洛斯担保、选择幕末去处     |
+| 角色 ID      | 角色自己的行为（从对话里提取）；（1.1）也包括没人管时按打算做的事（S-030 ①）、兑现答应你的事（S-029 ②） | `char.melos` 答应在河边等      |
+| `"system"`   | 按时间表自然发生的事：到点的节拍、期限规则、幕的开始；环境的变化（钟声、天色）                          | Day 0 深夜塞利农提乌斯被召进城 |
+| `"narrator"` | 只用于 `correction`：叙事者撤回或修正自己已提交的事件                                                   | —                              |
 
 （1.1）叙事者以「导演」身份制造的变化（S-031 ②）**不另设 actor**：`actor` 照上表写故事里是谁做的（报信的人物、环境变化写 `system`），另用 `Event.origin = "director"` 标出来源（3 节）。这样 `actor` 的含义和 1.0 一样，「なぜこうなった？」按故事里的行为者显示（api-contract 2.6）。
 
@@ -55,16 +55,17 @@ type Cite = {
 ```ts
 type Playthrough = {
   schemaVersion: "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
-  playthroughId: string;          // pt_…
-  userRef: string;                // 邀请码账号的匿名 ID（S-020），不是邮箱、不是姓名；L3「删除我的全部数据」按它删
-  worldModelVersion: string;      // 开局时锁定，整局不变
-  roleId: string;                 // 玩家选的身份，如 "role.traveler"
-  playerAlias?: string;           // S-010：默认不填，第一版没有任何界面入口；角色用身份称呼玩家（「旅の方」）
+  playthroughId: string; // pt_…
+  userRef: string; // 邀请码账号的匿名 ID（S-020），不是邮箱、不是姓名；L3「删除我的全部数据」按它删
+  worldModelVersion: string; // 开局时锁定，整局不变
+  roleId: string; // 玩家选的身份，如 "role.traveler"
+  playerAlias?: string; // S-010：默认不填，第一版没有任何界面入口；角色用身份称呼玩家（「旅の方」）
   ageBand?: "under13" | "13to17" | "18plus" | "unknown"; // S-010：默认不收集。第一版只对 18 岁以上（S-022）；用 Gemini 时不能面向 18 岁以下（S-060）
   status: "active" | "ended" | "abandoned" | "deleted";
-  startedAt: string; endedAt?: string;
-  lastActiveAt: string;           // 最后一次有玩家操作的真实时间；默认保留期按它算：30 天没操作自动删（S-035，data-design 5.5）
-  lastSeq: number;                // 最后一个事件的序号
+  startedAt: string;
+  endedAt?: string;
+  lastActiveAt: string; // 最后一次有玩家操作的真实时间；默认保留期按它算：30 天没操作自动删（S-035，data-design 5.5）
+  lastSeq: number; // 最后一个事件的序号
 };
 ```
 
@@ -79,11 +80,21 @@ type Playthrough = {
 ```ts
 type WorldModel = {
   schemaVersion: "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
-  worldModelVersion: string;      // "hashire-merosu@1.0.0"
+  worldModelVersion: string; // "hashire-merosu@1.0.0"
   book: {
-    id: string;                   // "hashire-merosu"
-    title: string; author: string; year: number;
-    source: { provider: "aozora"; cardId: string; fileId: string; url: string; textSha256: string; retrievedAt: string; license: "public-domain" };
+    id: string; // "hashire-merosu"
+    title: string;
+    author: string;
+    year: number;
+    source: {
+      provider: "aozora";
+      cardId: string;
+      fileId: string;
+      url: string;
+      textSha256: string;
+      retrievedAt: string;
+      license: "public-domain";
+    };
   };
   // —— 原文层 ——
   characters: Character[];
@@ -91,35 +102,40 @@ type WorldModel = {
   facts: Fact[];
   beats: Beat[];
   causal: CausalEdge[];
-  anchors: string[];              // 不能被推翻的 fact / beat ID（锚点）
-  globalRules: { id: string; text: string; inferred: true; cite?: Cite[] }[];  // （1.4）cite：有原文依据时（例：妹は十六歳）  // 死者不复活、没有奇迹、时间不倒流、没有现代物品、人物自己做决定
+  anchors: string[]; // 不能被推翻的 fact / beat ID（锚点）
+  globalRules: { id: string; text: string; inferred: true; cite?: Cite[] }[]; // （1.4）cite：有原文依据时（例：妹は十六歳）  // 死者不复活、没有奇迹、时间不倒流、没有现代物品、人物自己做决定
   // —— 设计层 ——
   clock: Clock;
   stateVars: StateVar[];
-  roles: Role[];                  // 玩家可选身份
-  scenes: Scene[];                // 3D 场景（S-001）
-  acts: Act[];                    // 幕（S-004）
+  roles: Role[]; // 玩家可选身份
+  scenes: Scene[]; // 3D 场景（S-001）
+  acts: Act[]; // 幕（S-004）
   endings: {
-    world: WorldEnding[];             // 世界结局的底线分类（S-007、S-034）；1.1 起是「保证能到达的底线」，结局可以按这一局生成（S-031 ①）
-    signature?: EndingSignature;      // （1.1）什么叫「结局实质不同」（S-031 ⑤、S-041），见 2.9.1
-    characters?: string[];            // （1.11，B-9）结局页列人物结局的那些人，顺序就是受影响排序同分时的顺序。不写 = talkable 的人物
-    templates?: {                     // （1.11，B-9，S-065）结局走模板时的句子（ux-design 11.4），见 2.9.2
-      outcome: string; when?: Condition[];
-      subtitle: string; title: string; fate?: string;
+    world: WorldEnding[]; // 世界结局的底线分类（S-007、S-034）；1.1 起是「保证能到达的底线」，结局可以按这一局生成（S-031 ①）
+    signature?: EndingSignature; // （1.1）什么叫「结局实质不同」（S-031 ⑤、S-041），见 2.9.1
+    characters?: string[]; // （1.11，B-9）结局页列人物结局的那些人，顺序就是受影响排序同分时的顺序。不写 = talkable 的人物
+    templates?: {
+      // （1.11，B-9，S-065）结局走模板时的句子（ux-design 11.4），见 2.9.2
+      outcome: string;
+      when?: Condition[];
+      subtitle: string;
+      title: string;
+      fate?: string;
       lines: { character: string; line: string }[];
-      contrast: string; note?: string;
+      contrast: string;
+      note?: string;
     }[];
-    fates?: { witness: string; elsewhere: string };  // （1.11）模板没写 fate 时的行方，按 Ending.player.fate.id 取
+    fates?: { witness: string; elsewhere: string }; // （1.11）模板没写 fate 时的行方，按 Ending.player.fate.id 取
   };
-  pacing?: Record<string, number>;    // 时间消耗参数（S-005、S-038），键见 2.6.1
-  pacingNote?: string;                // （1.1）pacing 的说明（日语）
-  affordances?: Affordance[];         // （1.1）情境动作（S-036 ②、S-038、UX 5.1），见 2.10
-  items?: Item[];                     // （1.1）故事里的物品（R7：给东西要拿得到），见 2.10
-  setPieces?: SetPiece[];               // （1.7，S-080 ④）固定演出：挂在节拍或玩家的动作上的地の文和预录句，见 2.11
-  objects?: WorldObject[];              // （1.7）场景里可「調べる」的东西，见 2.12
+  pacing?: Record<string, number>; // 时间消耗参数（S-005、S-038），键见 2.6.1
+  pacingNote?: string; // （1.1）pacing 的说明（日语）
+  affordances?: Affordance[]; // （1.1）情境动作（S-036 ②、S-038、UX 5.1），见 2.10
+  items?: Item[]; // （1.1）故事里的物品（R7：给东西要拿得到），见 2.10
+  setPieces?: SetPiece[]; // （1.7，S-080 ④）固定演出：挂在节拍或玩家的动作上的地の文和预录句，见 2.11
+  objects?: WorldObject[]; // （1.7）场景里可「調べる」的东西，见 2.12
   ruby?: { word: string; reading: string }[];
-                                        // （1.10，B-7）注音词表：字幕里专有名词和难读词的读音，manifest 原样下发，前端在字幕里按 word 最长匹配、
-                                        // 每个场景第一次出现时注音（frontend-design 7.5、UX 13）。reading 是 word 整个词的平假名；不写 = 没有
+  // （1.10，B-7）注音词表：字幕里专有名词和难读词的读音，manifest 原样下发，前端在字幕里按 word 最长匹配、
+  // 每个场景第一次出现时注音（frontend-design 7.5、UX 13）。reading 是 word 整个词的平假名；不写 = 没有
 };
 ```
 
@@ -127,17 +143,35 @@ type WorldModel = {
 
 ```ts
 type Character = {
-  id: string;                     // "char.melos"
-  name: string; reading?: string; // 「メロス」「王ディオニス」。（1.10）reading 每个人物都填：片假名照抄，汉字写平假名（「おうディオニス」），
-                                  // manifest 的人物名和注音用；build_world 查每个人物都有、不带汉字
-  summary: string;                // 一两句，中性描述。开场就成立、整局不变的事：summary 不按时点裁剪，后面才发生的事不写（随时间变的写进 traits / goals，带 since / until）
-  traits: { text: string; cite: Cite[]; since?: string; until?: string; when?: Condition[] }[];  // 性格，每条有出处
-  goals: { text: string; cite: Cite[]; since?: string; until?: string; when?: Condition[] }[];   // 动机（= S-030 的「当下目标」）
-  speech: {                        // 说话方式，给角色 Agent 和评测用
-    firstPerson?: string;          // 「私」「わし」…
-    register: string;              // 「率直、激しい、古風な言い回し」
-    sampleLines: (Cite & { since?: string; until?: string; when?: Condition[] })[];  // 原文台词，直接引用
-    designLines?: DesignLine[];    // （1.4）原文没有、为游戏写的示例台词（UX 校对 2.1、2.8）
+  id: string; // "char.melos"
+  name: string;
+  reading?: string; // 「メロス」「王ディオニス」。（1.10）reading 每个人物都填：片假名照抄，汉字写平假名（「おうディオニス」），
+  // manifest 的人物名和注音用；build_world 查每个人物都有、不带汉字
+  summary: string; // 一两句，中性描述。开场就成立、整局不变的事：summary 不按时点裁剪，后面才发生的事不写（随时间变的写进 traits / goals，带 since / until）
+  traits: {
+    text: string;
+    cite: Cite[];
+    since?: string;
+    until?: string;
+    when?: Condition[];
+  }[]; // 性格，每条有出处
+  goals: {
+    text: string;
+    cite: Cite[];
+    since?: string;
+    until?: string;
+    when?: Condition[];
+  }[]; // 动机（= S-030 的「当下目标」）
+  speech: {
+    // 说话方式，给角色 Agent 和评测用
+    firstPerson?: string; // 「私」「わし」…
+    register: string; // 「率直、激しい、古風な言い回し」
+    sampleLines: (Cite & {
+      since?: string;
+      until?: string;
+      when?: Condition[];
+    })[]; // 原文台词，直接引用
+    designLines?: DesignLine[]; // （1.4）原文没有、为游戏写的示例台词（UX 校对 2.1、2.8）
   };
   // （1.1）since / until = 节拍 ID：从该节拍发生起才用 / 该节拍发生后不再用（后端评审提案第 5 条）。
   // 角色提示只放此刻有效的条目，例：王的「どうか、わしをも仲間に入れてくれまいか」since beat.26，改心前不进提示。
@@ -147,51 +181,57 @@ type Character = {
   // （1.9 写清）summary、traits / goals 的 text、speech 的 firstPerson / register，和人物知道的事实的 statement，原样进角色提示，
   // 只写人物世界里的话：不写「（推定）」「原文に台詞なし」「Day 0」这类编写说明（S-068 重测前 PM 定）。原文没有、按推断写的，
   // 依据写在世界模型的 README；原文没有又不必推断的就不写（firstPerson 可选）。
-  knows: { fact: string; since: string; inferred?: true }[];  // 知道哪个 fact，从哪个 beat 起（"pre" = 故事开始前就知道）；（1.13）inferred：原文没写他知道、由人推断
+  knows: { fact: string; since: string; inferred?: true }[]; // 知道哪个 fact，从哪个 beat 起（"pre" = 故事开始前就知道）；（1.13）inferred：原文没写他知道、由人推断
   initialPlace: string;
-  talkable: boolean;               // 第一版能不能自由对话。S-003：メロス、王、セリヌンティウス、妹、花婿、フィロストラトス、市の老爺
-  group?: true;                    // （1.7）一群人（群众、警吏、山贼、一团旅人）：不占布局的位置点，前端按地点成群地放（3.1 的站位规则）
-  voiceRef?: string;               // 声音配置的引用，具体值由后端/UX 管
-  initialActivity?: Activity;      // （1.1）开局在做什么（默认 idle），见 2.4 的 Activity
-  items?: string[];                // （1.3）开局带在身上的物品（portable 的 Item ID），如梅洛斯的短剑
+  talkable: boolean; // 第一版能不能自由对话。S-003：メロス、王、セリヌンティウス、妹、花婿、フィロストラトス、市の老爺
+  group?: true; // （1.7）一群人（群众、警吏、山贼、一团旅人）：不占布局的位置点，前端按地点成群地放（3.1 的站位规则）
+  voiceRef?: string; // 声音配置的引用，具体值由后端/UX 管
+  initialActivity?: Activity; // （1.1）开局在做什么（默认 idle），见 2.4 的 Activity
+  items?: string[]; // （1.3）开局带在身上的物品（portable 的 Item ID），如梅洛斯的短剑
   cite: Cite[];
   // —— （1.1）设计层：S-029、S-030、S-048 ——
-  mutualAid?: MutualAid[];         // 互助：他能为你做的、你能为他做的。能对话的人物两种至少各一条
-  promiseTemplates?: PromiseTemplate[];  // 这个人物常见的约定；叙事者写 promise 效果时引用。玩家临时提出的约定不需要模板
-  plans?: { act: string; text: string; inferred?: true; cite?: Cite[] }[];  // 每一幕「没人管时的打算」；能对话的人物必填
+  mutualAid?: MutualAid[]; // 互助：他能为你做的、你能为他做的。能对话的人物两种至少各一条
+  promiseTemplates?: PromiseTemplate[]; // 这个人物常见的约定；叙事者写 promise 效果时引用。玩家临时提出的约定不需要模板
+  plans?: { act: string; text: string; inferred?: true; cite?: Cite[] }[]; // 每一幕「没人管时的打算」；能对话的人物必填
   originalEnding?: { text: string; cite: Cite[] };
-                                   // （1.11，B-9）原作里这个人物的结局，一句，≤ 40 字，不写主语，以「。」结尾：结局页「原作では」那一句
-                                   // （第 5 节 CharacterEnding.original），全部人物都没被波及时也是卡上梅洛斯那一行。endings.characters 里的人物都要有
+  // （1.11，B-9）原作里这个人物的结局，一句，≤ 40 字，不写主语，以「。」结尾：结局页「原作では」那一句
+  // （第 5 节 CharacterEnding.original），全部人物都没被波及时也是卡上梅洛斯那一行。endings.characters 里的人物都要有
 };
 
-type DesignLine = {                // （1.4）
-  text: string;                    // 日语一句。角色提示里和 sampleLines 一样当示例用，不逐字照念
-  since?: string; until?: string; when?: Condition[];   // 和 sampleLines 同样的生效规则
+type DesignLine = {
+  // （1.4）
+  text: string; // 日语一句。角色提示里和 sampleLines 一样当示例用，不逐字照念
+  since?: string;
+  until?: string;
+  when?: Condition[]; // 和 sampleLines 同样的生效规则
   inferred: true;
-  note?: string;                   // 什么场合说（例：「人質の夜」「S-044 ② の開口例」）
-  cite?: Cite[];                   // 依据的原文（例：「メロスは来ます、とだけ答え」→「……メロスは来る。それだけだ。」）
+  note?: string; // 什么场合说（例：「人質の夜」「S-044 ② の開口例」）
+  cite?: Cite[]; // 依据的原文（例：「メロスは来ます、とだけ答え」→「……メロスは来る。それだけだ。」）
 };
 
-type MutualAid = {                 // （1.1）
-  id: string;                      // "aid.melos.shortcut"
+type MutualAid = {
+  // （1.1）
+  id: string; // "aid.melos.shortcut"
   direction: "forYou" | "fromYou"; // forYou = 他能为你做的；fromYou = 你能为他做的
-  text: string;                    // 日语一句，给叙事者和角色提示用，不直接显示给玩家
-  when?: Condition[];              // 只在这些条件下才可能（例：梅洛斯被捕时才能在王前提起你）
-  opening?: string;                // 身份 ID：这一条是该身份第一幕的「开局互助」（S-048），玩家正常说话就能完成
-  major?: true;                    // 只用于 forYou：兑现时算关键时刻（S-041「为你做的一件大事」）
-  gives?: string;                  // （1.3）只用于 forYou：兑现时人物交给你的物品（portable 的 Item ID）；叙事者提交 hold 效果
-  effects?: Effect[];              // （1.4）兑现时提交的效果模板（同 Affordance.effects），例：一緒に信じ続ける → selinuntius.faith +1。
-                                   // 经由情境动作兑现时只提交动作的 effects，不重复提交这里的
+  text: string; // 日语一句，给叙事者和角色提示用，不直接显示给玩家
+  when?: Condition[]; // 只在这些条件下才可能（例：梅洛斯被捕时才能在王前提起你）
+  opening?: string; // 身份 ID：这一条是该身份第一幕的「开局互助」（S-048），玩家正常说话就能完成
+  major?: true; // 只用于 forYou：兑现时算关键时刻（S-041「为你做的一件大事」）
+  gives?: string; // （1.3）只用于 forYou：兑现时人物交给你的物品（portable 的 Item ID）；叙事者提交 hold 效果
+  effects?: Effect[]; // （1.4）兑现时提交的效果模板（同 Affordance.effects），例：一緒に信じ続ける → selinuntius.faith +1。
+  // 经由情境动作兑现时只提交动作的 effects，不重复提交这里的
   inferred: true;
-  cite?: Cite[];                   // 有原文依据时给出处
+  cite?: Cite[]; // 有原文依据时给出处
 };
 
-type PromiseTemplate = {           // （1.1）
-  id: string;                      // "promise.melos.return"
-  by: "player" | string;           // 谁许下的；另一方是模板所属的人物（by 是人物自己时，另一方是玩家）
-  text: string;                    // 约定的内容（日语），如「必ず戻る」
-  inferred?: true; cite?: Cite[];
-  note?: string;                   // （1.4）语气、什么场合（例：王的赌约是冷笑着说的，不是软化，UX 校对 2.4）
+type PromiseTemplate = {
+  // （1.1）
+  id: string; // "promise.melos.return"
+  by: "player" | string; // 谁许下的；另一方是模板所属的人物（by 是人物自己时，另一方是玩家）
+  text: string; // 约定的内容（日语），如「必ず戻る」
+  inferred?: true;
+  cite?: Cite[];
+  note?: string; // （1.4）语气、什么场合（例：王的赌约是冷笑着说的，不是软化，UX 校对 2.4）
 };
 ```
 
@@ -212,23 +252,29 @@ type PromiseTemplate = {           // （1.1）
 
 ```ts
 type Place = {
-  id: string;                      // "place.syracuse-square"
-  name: string; description: string;
-  shortName?: string;              // （1.14）短名（日语，≤ 8 字）：幕末页去处副题的前半「{地点}・{日子}の{时段}」用它，省略 = 用 name（例：「メロスの家」）
+  id: string; // "place.syracuse-square"
+  name: string;
+  description: string;
+  shortName?: string; // （1.14）短名（日语，≤ 8 字）：幕末页去处副题的前半「{地点}・{日子}の{时段}」用它，省略 = 用 name（例：「メロスの家」）
   adjacent: { place: string; travelMinutes: number; inferred?: boolean }[]; // 步行分钟；跑步等节奏由叙事者按系数换算
-  crossing?: { bridgeMinutes: number; swimMinutes: number; boatMinutes: number; inferred: true }; // 有河的地点
-  sceneRef: string | null;         // 对应的 3D 场景；null = 第一版没有场景（见下）
-  inferred?: boolean;              // 原文没有这个场景、为游戏设计的地点
+  crossing?: {
+    bridgeMinutes: number;
+    swimMinutes: number;
+    boatMinutes: number;
+    inferred: true;
+  }; // 有河的地点
+  sceneRef: string | null; // 对应的 3D 场景；null = 第一版没有场景（见下）
+  inferred?: boolean; // 原文没有这个场景、为游戏设计的地点
   note?: string;
   cite: Cite[];
 };
 
 type Scene = {
-  id: string;                      // "scene.syracuse-square"（ID 由前端提出，frontend-design 8.1）
+  id: string; // "scene.syracuse-square"（ID 由前端提出，frontend-design 8.1）
   name: string;
-  release: number;                 // 第几版做
+  release: number; // 第几版做
   inferred: true;
-  note?: string;                   // 如「三日目の日没は同じ場面を刑場に転換」
+  note?: string; // 如「三日目の日没は同じ場面を刑場に転換」
 };
 ```
 
@@ -238,11 +284,11 @@ type Scene = {
 
 ```ts
 type Fact = {
-  id: string;                      // "fact.promise"
-  statement: string;               // 中性陈述（日语）
-  trueFrom: string;                // 从哪个 beat 起成立；"pre" = 开场前已成立
+  id: string; // "fact.promise"
+  statement: string; // 中性陈述（日语）
+  trueFrom: string; // 从哪个 beat 起成立；"pre" = 开场前已成立
   visibility: "public" | "private"; // public：在场的人都会知道；private：只有 knows 里的人知道
-  spoilerTerms?: string[];         // 说出这个事实时常用的词和别名（日语）。后端输出侧剧透检测、评测 E2 的确定性检查用；流水线生成、人工校对
+  spoilerTerms?: string[]; // 说出这个事实时常用的词和别名（日语）。后端输出侧剧透检测、评测 E2 的确定性检查用；流水线生成、人工校对
   cite: Cite[];
 };
 ```
@@ -253,35 +299,42 @@ type Fact = {
 
 ```ts
 type Beat = {
-  id: string;                      // "beat.03"
-  order: number;                   // 原著顺序
-  title: string; summary: string;
+  id: string; // "beat.03"
+  order: number; // 原著顺序
+  title: string;
+  summary: string;
   window: { earliest: number; latest: number; canonical: number }; // 故事分钟；原著发生在 canonical；最晚 latest 之后就不可能再发生
   place: string;
-  participants: string[];          // 角色 ID
-  kind: "anchor" | "mutable";      // anchor：不能被阻止或改写；mutable：可被提前、推迟、阻止或改变结果
-  preconditions: Condition[];      // 发生前提，引用 stateVars
-  outcomes: Effect[];              // 原著里发生后对状态的影响（同 Event.effects 的写法）
-  activities?: { character: string; activity: Activity }[];  // （1.1）节拍发生后这个人物在做什么，到他下一个带 activity 的节拍或移动为止
-  variants?: BeatVariant[];        // （1.4）到点发生时，按这一局的状态换成另一种演法（2.4.1 第 2 步）
-  arriveBefore?: number;           // （1.14，S-081）参与人物比本局排定时间早几分钟到这个节拍的地点（归途的停靠点：梅洛斯先到，
-                                   // 玩家看得见他在那里）。按本局的排定时间减，跟着推迟、提前一起动；省略 = 到点才到。由世界推进（B-16）落成 relocate
+  participants: string[]; // 角色 ID
+  kind: "anchor" | "mutable"; // anchor：不能被阻止或改写；mutable：可被提前、推迟、阻止或改变结果
+  preconditions: Condition[]; // 发生前提，引用 stateVars
+  outcomes: Effect[]; // 原著里发生后对状态的影响（同 Event.effects 的写法）
+  activities?: { character: string; activity: Activity }[]; // （1.1）节拍发生后这个人物在做什么，到他下一个带 activity 的节拍或移动为止
+  variants?: BeatVariant[]; // （1.4）到点发生时，按这一局的状态换成另一种演法（2.4.1 第 2 步）
+  arriveBefore?: number; // （1.14，S-081）参与人物比本局排定时间早几分钟到这个节拍的地点（归途的停靠点：梅洛斯先到，
+  // 玩家看得见他在那里）。按本局的排定时间减，跟着推迟、提前一起动；省略 = 到点才到。由世界推进（B-16）落成 relocate
   cite: Cite[];
 };
 
-type BeatVariant = {               // （1.4，S-064）
-  id: string;                      // "beat.25.v-no-doubt"
-  when: Condition[];               // 节拍到点、前提成立时，按顺序取第一个 when 全满足的变体
-  summary: string;                 // 这一局的演法（日语），叙事者据此演出；也是「その頃」和结局卡「原作との違い」的素材
-  outcomes: Effect[];              // 代替节拍的 outcomes
-  inferred: true; note?: string; cite?: Cite[];
+type BeatVariant = {
+  // （1.4，S-064）
+  id: string; // "beat.25.v-no-doubt"
+  when: Condition[]; // 节拍到点、前提成立时，按顺序取第一个 when 全满足的变体
+  summary: string; // 这一局的演法（日语），叙事者据此演出；也是「その頃」和结局卡「原作との違い」的素材
+  outcomes: Effect[]; // 代替节拍的 outcomes
+  inferred: true;
+  note?: string;
+  cite?: Cite[];
 };
 
-type Activity = "idle" | "walk" | "run" | "talk" | "work" | "sleep" | "absent";  // （1.1）同 api-contract 2.3；前端不认识的按 idle
+type Activity = "idle" | "walk" | "run" | "talk" | "work" | "sleep" | "absent"; // （1.1）同 api-contract 2.3；前端不认识的按 idle
 
 type Condition = {
-  var: string; op: "==" | "!=" | ">=" | "<=" | "in"; value: unknown;
-  inferred?: true; note?: string;  // 原文没写、为游戏设计的前提（例：王的信任降到 0 就不会改心）
+  var: string;
+  op: "==" | "!=" | ">=" | "<=" | "in";
+  value: unknown;
+  inferred?: true;
+  note?: string; // 原文没写、为游戏设计的前提（例：王的信任降到 0 就不会改心）
 };
 ```
 
@@ -306,23 +359,24 @@ type Condition = {
 ```ts
 type CausalEdge = {
   id: string;
-  from: string; to: string;        // beat 或 stateVar
+  from: string;
+  to: string; // beat 或 stateVar
   type: "enables" | "requires" | "prevents" | "delays" | "hastens";
-  timeLink?: "shift" | "order";    // （1.1）只用于 enables / requires。shift（默认，同 1.0）：from 推迟或提前多少，to 跟着平移；
-                                   // order：只要求 to 不早于 from，不传递偏移（例：洪水和渡河，见 2.5.1）
-  minutes?: number;                // delays / hastens 必填：from 发生会让 to 推迟（提前）几分钟
-  note: string;                    // 为什么有这条边（日语）
-  cite?: Cite[];                   // 原文能直接支持时给出处
-  inferred: boolean;               // 原文没明说、由人推断的为 true
+  timeLink?: "shift" | "order"; // （1.1）只用于 enables / requires。shift（默认，同 1.0）：from 推迟或提前多少，to 跟着平移；
+  // order：只要求 to 不早于 from，不传递偏移（例：洪水和渡河，见 2.5.1）
+  minutes?: number; // delays / hastens 必填：from 发生会让 to 推迟（提前）几分钟
+  note: string; // 为什么有这条边（日语）
+  cite?: Cite[]; // 原文能直接支持时给出处
+  inferred: boolean; // 原文没明说、由人推断的为 true
 };
 ```
 
-| type | 含义 |
-|---|---|
-| `enables` | from 让 to 成为可能，to 通常紧跟 from（同一条时间线：from 推迟，to 跟着推迟） |
-| `requires` | to 必须先有 from；from 没发生，to 就不能发生（（1.4 写清）`altered` 也算发生了，只是结果不同） |
-| `prevents` | from 发生后 to 不再可能 |
-| `delays` / `hastens` | from 发生会让 to 推迟 / 提前 `minutes` 分钟；所以 from 被阻止时，to 反过来提前 / 推迟同样分钟 |
+| type                 | 含义                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `enables`            | from 让 to 成为可能，to 通常紧跟 from（同一条时间线：from 推迟，to 跟着推迟）                  |
+| `requires`           | to 必须先有 from；from 没发生，to 就不能发生（（1.4 写清）`altered` 也算发生了，只是结果不同） |
+| `prevents`           | from 发生后 to 不再可能                                                                        |
+| `delays` / `hastens` | from 发生会让 to 推迟 / 提前 `minutes` 分钟；所以 from 被阻止时，to 反过来提前 / 推迟同样分钟  |
 
 #### 2.5.1 时间传播规则（叙事者 R3 检查、评测 E5、校验工具共用一套）
 
@@ -338,40 +392,62 @@ type CausalEdge = {
 
 ```ts
 type Clock = {
-  startT: number;                  // 默认开局时间（各身份见 Role.startT）
-  deadline: { t: number; label: string; cite: Cite[]; watchBeat?: string; earliestArrival?: number;
-              earliestArrivalCue?: { speaker: string; line: string; narration: string; inferred: true; note?: string } };
-                                   // label 如「三日目の日没」；（1.1）watchBeat = 决定赶不赶得上的节拍（beat.24）：
-                                   // 太阳带上的「预计到达」和关键时刻的 eta 都看它的排定时间
-                                   // （1.4，S-066）earliestArrival = watchBeat 最早的时刻（『走れメロス』5370 = 三日目 17:30，日没前 90 分）。
-                                   // 帮他快超过它的部分作废、不留着抵后面的拖延；拖延照算全额（2.5.1）
-                                   // （1.5，S-066 ①）earliestArrivalCue = 本局第一次到下限时说一次的话：提交后 watchBeat 的排定时刻
-                                   // 第一次等于 earliestArrival，speaker 和玩家在同一地点 → 他说 line（「……これなら、間に合う。」），
-                                   // 不在 → 叙事说 narration（「この足なら、陽の沈む前に着く。」）。之后离开又回到下限不再说（ux-design 4.3）
-  sunsetMinuteOfDay: number;       // 日没是几点；游戏节奏参数，默认 1140（19:00）
-  onDeadline: { if: Condition[]; then: Effect[]; note: string; cite: Cite[] }[];  // 到期限时自动执行（actor: "system"）；所有 if 都按期限那一刻的状态判断
-  labels: {                        // tLabel 的生成规则（inferred）
-    days: string[];                // ["約束の日","一日目","二日目","三日目"]，下标 = Day（S-037）
-    bands: [number, string][];     // 一天内的时段起点（分钟）和叫法，如 [1140,"日没"]；从 0 开始严格递增
-    format: string;                // （1.1）模板，含 {day} 和 {band}；『走れメロス』是 "{day}・{band}"（S-037、ux-design 4.2）
-    daysKnownBy?: string;          // （1.9）日名带着情节时，要知道哪条事实才说日名；『走れメロス』是 "fact.promise"（「約束の日」「三日目」
-                                   // 说出了约定）。不知道这条事实的人物（R4 knows），给他的人设和局势里的时间只写时段（「夜」「午前」），
-                                   // 界面、tLabel、記憶帳、地の文照旧用完整说法（S-086，UX day0-label）。不写 = 谁都给完整说法
-    inferred: true; note?: string;
-    cite?: Cite[];                 // （1.1）时段叫法的原文依据（深夜、薄明、午前、真昼、日没）
+  startT: number; // 默认开局时间（各身份见 Role.startT）
+  deadline: {
+    t: number;
+    label: string;
+    cite: Cite[];
+    watchBeat?: string;
+    earliestArrival?: number;
+    earliestArrivalCue?: {
+      speaker: string;
+      line: string;
+      narration: string;
+      inferred: true;
+      note?: string;
+    };
+  };
+  // label 如「三日目の日没」；（1.1）watchBeat = 决定赶不赶得上的节拍（beat.24）：
+  // 太阳带上的「预计到达」和关键时刻的 eta 都看它的排定时间
+  // （1.4，S-066）earliestArrival = watchBeat 最早的时刻（『走れメロス』5370 = 三日目 17:30，日没前 90 分）。
+  // 帮他快超过它的部分作废、不留着抵后面的拖延；拖延照算全额（2.5.1）
+  // （1.5，S-066 ①）earliestArrivalCue = 本局第一次到下限时说一次的话：提交后 watchBeat 的排定时刻
+  // 第一次等于 earliestArrival，speaker 和玩家在同一地点 → 他说 line（「……これなら、間に合う。」），
+  // 不在 → 叙事说 narration（「この足なら、陽の沈む前に着く。」）。之后离开又回到下限不再说（ux-design 4.3）
+  sunsetMinuteOfDay: number; // 日没是几点；游戏节奏参数，默认 1140（19:00）
+  onDeadline: { if: Condition[]; then: Effect[]; note: string; cite: Cite[] }[]; // 到期限时自动执行（actor: "system"）；所有 if 都按期限那一刻的状态判断
+  labels: {
+    // tLabel 的生成规则（inferred）
+    days: string[]; // ["約束の日","一日目","二日目","三日目"]，下标 = Day（S-037）
+    bands: [number, string][]; // 一天内的时段起点（分钟）和叫法，如 [1140,"日没"]；从 0 开始严格递增
+    format: string; // （1.1）模板，含 {day} 和 {band}；『走れメロス』是 "{day}・{band}"（S-037、ux-design 4.2）
+    daysKnownBy?: string; // （1.9）日名带着情节时，要知道哪条事实才说日名；『走れメロス』是 "fact.promise"（「約束の日」「三日目」
+    // 说出了约定）。不知道这条事实的人物（R4 knows），给他的人设和局势里的时间只写时段（「夜」「午前」），
+    // 界面、tLabel、記憶帳、地の文照旧用完整说法（S-086，UX day0-label）。不写 = 谁都给完整说法
+    inferred: true;
+    note?: string;
+    cite?: Cite[]; // （1.1）时段叫法的原文依据（深夜、薄明、午前、真昼、日没）
   };
 };
 
 type StateVar = {
-  id: string;                      // "var.hostage.fate"
+  id: string; // "var.hostage.fate"
   type: "enum" | "int" | "bool" | "place" | "minutes";
-  values?: string[]; min?: number; max?: number;
-  default: unknown;                // var.player.location、var.act.current 的初值由身份决定（Role.startPlace / startAct）
-  keyMoment?: boolean;             // 决定结局的变量；（1.1）应当和 endings.signature.vars 一致，关键时刻按 3 节 S-041 的四条判
-  visibleToPlayer?: boolean;       // 变化能不能显示给玩家（api-contract 的 visibleEffects）；默认 false。体力、信任这类数值不显示
-  valueLabels?: Record<string, string>;  // 取值 → 一句可直接显示的日语，如 { "destroyed": "橋が流された" }
-  valueRequires?: { value: unknown; when: Condition[]; note: string; inferred: true; cite?: Cite[] }[];
-                                   // （1.6，C-16）把变量改成 value 时 when 要全部成立，见下面「取值条件」；note 是日语，叙事者的 reason 用它
+  values?: string[];
+  min?: number;
+  max?: number;
+  default: unknown; // var.player.location、var.act.current 的初值由身份决定（Role.startPlace / startAct）
+  keyMoment?: boolean; // 决定结局的变量；（1.1）应当和 endings.signature.vars 一致，关键时刻按 3 节 S-041 的四条判
+  visibleToPlayer?: boolean; // 变化能不能显示给玩家（api-contract 的 visibleEffects）；默认 false。体力、信任这类数值不显示
+  valueLabels?: Record<string, string>; // 取值 → 一句可直接显示的日语，如 { "destroyed": "橋が流された" }
+  valueRequires?: {
+    value: unknown;
+    when: Condition[];
+    note: string;
+    inferred: true;
+    cite?: Cite[];
+  }[];
+  // （1.6，C-16）把变量改成 value 时 when 要全部成立，见下面「取值条件」；note 是日语，叙事者的 reason 用它
   description: string;
 };
 ```
@@ -398,14 +474,14 @@ type StateVar = {
 
 #### 2.6.1 时间消耗 `pacing`（1.1，S-038〔待验证〕，R1 试玩后调）
 
-| 键 | 『走れメロス』 | 含义 |
-|---|---|---|
-| `talkTurnMinutes` | 10 | 第一〜三幕和人物一来一回，有没有事件都算 |
-| `talkTurnMinutesAct4` | 15 | 第四幕一来一回 |
-| `failedTurnMinutes` | 0 | 作废、没听清、没回应的一轮 |
-| `sceneWalkMinutes` | 0 | 场景内走动 |
-| `examineMinutes` | 0 | 「調べる」 |
-| `situationalMinMinutes` / `situationalMaxMinutes` | 15 / 120 | 情境动作的耗时范围；每个动作的耗时写在 `Affordance.minutes`，按钮上先写出来 |
+| 键                                                | 『走れメロス』 | 含义                                                                        |
+| ------------------------------------------------- | -------------- | --------------------------------------------------------------------------- |
+| `talkTurnMinutes`                                 | 10             | 第一〜三幕和人物一来一回，有没有事件都算                                    |
+| `talkTurnMinutesAct4`                             | 15             | 第四幕一来一回                                                              |
+| `failedTurnMinutes`                               | 0              | 作废、没听清、没回应的一轮                                                  |
+| `sceneWalkMinutes`                                | 0              | 场景内走动                                                                  |
+| `examineMinutes`                                  | 0              | 「調べる」                                                                  |
+| `situationalMinMinutes` / `situationalMaxMinutes` | 15 / 120       | 情境动作的耗时范围；每个动作的耗时写在 `Affordance.minutes`，按钮上先写出来 |
 
 第四幕和梅洛斯**边跑边说**只花玩家的时间，不改他的排定时间；只有让他**停下**的动作（2.10 里 `melos: "delay"` 的情境动作）才把时间加到他身上（S-038 补充）。只推进时钟、没有效果的事件（闲聊的一轮）照常写入，对玩家不可见（3 节）。
 
@@ -413,19 +489,20 @@ type StateVar = {
 
 ```ts
 type Role = {
-  id: string;                      // "role.traveler"
+  id: string; // "role.traveler"
   name: string;
-  summary: string;                 // （1.10，B-7）身份页和 manifest 上给玩家看的一句（日语），文字 UX 定；note 是写给编写者的，不给玩家看
-  release: number;                 // 第几版开放。S-002：第一版 = 旅人、石屋の弟子（UX 5.1 改名）、村の牧童；王城の侍女、警吏 = 2
-  startAct: string;                // 从哪一幕开始，如牧童从 "act.3"
-  startPlace: string; startT: number;
-  knownCharacters: string[];       // 一开始认识谁（这些角色开局信任 +10）
-  access: string[];                // 能自由进出的地点；其他地点要靠事件（被带进去、被召见）
+  summary: string; // （1.10，B-7）身份页和 manifest 上给玩家看的一句（日语），文字 UX 定；note 是写给编写者的，不给玩家看
+  release: number; // 第几版开放。S-002：第一版 = 旅人、石屋の弟子（UX 5.1 改名）、村の牧童；王城の侍女、警吏 = 2
+  startAct: string; // 从哪一幕开始，如牧童从 "act.3"
+  startPlace: string;
+  startT: number;
+  knownCharacters: string[]; // 一开始认识谁（这些角色开局信任 +10）
+  access: string[]; // 能自由进出的地点；其他地点要靠事件（被带进去、被召见）
   conditionalAccess?: { place: string; when: Condition[]; note?: string }[];
-                                   // （1.1）条件满足时也能进（UX 5.1：旅人被押入王城时、跟着塞利农提乌斯时）
-  initialKnowledge: string[];      // 身份自带知道的 fact
-  items?: string[];                // （1.3）开局带在身上的物品（UX 5.1「随身的东西」），portable 的 Item ID
-  inferred: true;                  // 身份是原著里没有的人，所有字段都是设计出来的
+  // （1.1）条件满足时也能进（UX 5.1：旅人被押入王城时、跟着塞利农提乌斯时）
+  initialKnowledge: string[]; // 身份自带知道的 fact
+  items?: string[]; // （1.3）开局带在身上的物品（UX 5.1「随身的东西」），portable 的 Item ID
+  inferred: true; // 身份是原著里没有的人，所有字段都是设计出来的
   note?: string;
 };
 ```
@@ -442,64 +519,70 @@ R7 判「能不能进」：`access` ∪ 此刻条件成立的 `conditionalAccess
 
 ```ts
 type Act = {
-  id: string;                      // "act.1"
-  order: number;                   // 1, 2, 3, 4
-  title: string;                   // 「約束の日」
-  start: { t: number };            // 本幕最早从什么时候开始（各去处的 t 不早于它）
+  id: string; // "act.1"
+  order: number; // 1, 2, 3, 4
+  title: string; // 「約束の日」
+  start: { t: number }; // 本幕最早从什么时候开始（各去处的 t 不早于它）
   end: {
-    onBeats: string[];             // 这些节拍任一有了结果（发生、被阻止或来不及）就收幕
-    atLatest: number;              // 最迟在这个时间收幕
+    onBeats: string[]; // 这些节拍任一有了结果（发生、被阻止或来不及）就收幕
+    atLatest: number; // 最迟在这个时间收幕
   };
-  scenes: string[];                // 本幕可能用到的场景（前端据此预加载）
-  exits: ActExit[];                // 幕末去处；最后一幕为空，收幕即进入结局
-  stops?: string[];                // （1.14，S-081）本幕梅洛斯停下来的地点（归途的停靠点）。跟着他的玩家（companionOf = char.melos）
-                                   // 在别的地点随他一起移动（同一条系统事件），他离开停靠点时不带玩家；省略 = 没有停靠点
+  scenes: string[]; // 本幕可能用到的场景（前端据此预加载）
+  exits: ActExit[]; // 幕末去处；最后一幕为空，收幕即进入结局
+  stops?: string[]; // （1.14，S-081）本幕梅洛斯停下来的地点（归途的停靠点）。跟着他的玩家（companionOf = char.melos）
+  // 在别的地点随他一起移动（同一条系统事件），他离开停靠点时不带玩家；省略 = 没有停靠点
   endLines?: { when?: Condition[]; line: string }[];
-                                   // （1.15，copy-ja §7.1）幕末页的第一行（日语一句）。按顺序取第一条 when 成立的（when 省略 = 总成立）；
-                                   // 都不成立或省略 = 叙事者照常写。最后一幕没有幕末页，不填
-  closingLine?: string;            // （1.15，copy-ja §6.1）幕快结束时叙事者说的一句预告（例：「夜が更けてきた。」）；省略 = 叙事者自己说
-  plan?: {                         // （1.7，C-19）玩家在幕末说出的打算成行时落在哪里（2.8.1 第 2 步）；省略 = 叙事者按世界模型判（M3 定）
-    toAct: string; place: string; t: number;   // 同 ActExit 的同名字段
-    spot?: string;                 // 玩家落在 place 的哪个位置点；省略 = 这个地点的起点（startSpots）
-    effects: Effect[];             // 成行本身固定的效果（例：人物的 relocate）；打算自己的效果由叙事者从玩家的话里提取，照常检查后加在同一条事件上
-    arrival?: { line: string; opener?: string };  // 落地，同 ActExit.arrival
+  // （1.15，copy-ja §7.1）幕末页的第一行（日语一句）。按顺序取第一条 when 成立的（when 省略 = 总成立）；
+  // 都不成立或省略 = 叙事者照常写。最后一幕没有幕末页，不填
+  closingLine?: string; // （1.15，copy-ja §6.1）幕快结束时叙事者说的一句预告（例：「夜が更けてきた。」）；省略 = 叙事者自己说
+  plan?: {
+    // （1.7，C-19）玩家在幕末说出的打算成行时落在哪里（2.8.1 第 2 步）；省略 = 叙事者按世界模型判（M3 定）
+    toAct: string;
+    place: string;
+    t: number; // 同 ActExit 的同名字段
+    spot?: string; // 玩家落在 place 的哪个位置点；省略 = 这个地点的起点（startSpots）
+    effects: Effect[]; // 成行本身固定的效果（例：人物的 relocate）；打算自己的效果由叙事者从玩家的话里提取，照常检查后加在同一条事件上
+    arrival?: { line: string; opener?: string }; // 落地，同 ActExit.arrival
   };
   inferred: true;
   note?: string;
 };
 
 type ActExit = {
-  id: string;                      // "exit.1.road"
-  label: string;                   // 玩家看到的选项（日语），如「メロスと夜の道を行く」
+  id: string; // "exit.1.road"
+  label: string; // 玩家看到的选项（日语），如「メロスと夜の道を行く」
   toAct: string;
-  place: string;                   // 下一幕的起点
-  t: number;                       // 下一幕从几点开始
-  alignTo?: string;                // 跟着某个节拍走：该节拍本局被推迟/提前多少，t 就平移多少（例：跟梅洛斯走时对齐他的到达）
-  roles?: string[];                // 只对这些身份开放；省略 = 全部
-  requires?: Condition[];          // 收幕时的状态要满足
-  effects: Effect[];               // 选择本身的效果，如 set var.player.companionOf = "char.melos"
-  enRoute?: EnRoute;               // （1.4，UX 校对 3.2）跳过的这段路上有一个能改的节拍时，过场页给一个二选一
-  sub?: string;                    // （1.7，UX）幕末页上这个去处副题的后半（日语，≤ 16 字，叙事口吻，不写分钟数），如「老爺があなたを覚えている」；
-                                   // 前半「{地点}・{日子}の{时段}」由服务端按 place 的 `Place.shortName`（（1.14）没有就用 `Place.name`）和 t 算好（日子、时段照 `clock.labels`，
-                                   // 不套它的 `format`），和后半一起下发（ux-design 4.4）。省略 = 只有前半
-  spot?: string;                   // （1.7）玩家落在 place 的哪个位置点（布局 layout.json 的 spots）；省略 = 这个地点的起点（startSpots）
-  arrival?: { line: string; opener?: string };  // （1.7）落地：line = 跳转之后的第一行叙事（地の文，日语）；
-                                   // opener = 落地后先开口的人物（服务端发起一轮，台词按人设生成，不是问句）。ux/slice/jump-transition.md「落地」
+  place: string; // 下一幕的起点
+  t: number; // 下一幕从几点开始
+  alignTo?: string; // 跟着某个节拍走：该节拍本局被推迟/提前多少，t 就平移多少（例：跟梅洛斯走时对齐他的到达）
+  roles?: string[]; // 只对这些身份开放；省略 = 全部
+  requires?: Condition[]; // 收幕时的状态要满足
+  effects: Effect[]; // 选择本身的效果，如 set var.player.companionOf = "char.melos"
+  enRoute?: EnRoute; // （1.4，UX 校对 3.2）跳过的这段路上有一个能改的节拍时，过场页给一个二选一
+  sub?: string; // （1.7，UX）幕末页上这个去处副题的后半（日语，≤ 16 字，叙事口吻，不写分钟数），如「老爺があなたを覚えている」；
+  // 前半「{地点}・{日子}の{时段}」由服务端按 place 的 `Place.shortName`（（1.14）没有就用 `Place.name`）和 t 算好（日子、时段照 `clock.labels`，
+  // 不套它的 `format`），和后半一起下发（ux-design 4.4）。省略 = 只有前半
+  spot?: string; // （1.7）玩家落在 place 的哪个位置点（布局 layout.json 的 spots）；省略 = 这个地点的起点（startSpots）
+  arrival?: { line: string; opener?: string }; // （1.7）落地：line = 跳转之后的第一行叙事（地の文，日语）；
+  // opener = 落地后先开口的人物（服务端发起一轮，台词按人设生成，不是问句）。ux/slice/jump-transition.md「落地」
 };
 
-type EnRoute = {                   // （1.4）
-  beat: string;                    // 跳过的这段里能改的节拍（例：beat.16 隣村でのんびり歩く）
-  line: string;                    // 过场页上叙事的一句（日语）：「隣村で、メロスは歩をゆるめた。」
-  choices: EnRouteChoice[];        // 正好两个；最后一个是「照原作」，effects 为空。玩家不选 = 最后一个
-  inferred: true; note?: string; cite?: Cite[];
+type EnRoute = {
+  // （1.4）
+  beat: string; // 跳过的这段里能改的节拍（例：beat.16 隣村でのんびり歩く）
+  line: string; // 过场页上叙事的一句（日语）：「隣村で、メロスは歩をゆるめた。」
+  choices: EnRouteChoice[]; // 正好两个；最后一个是「照原作」，effects 为空。玩家不选 = 最后一个
+  inferred: true;
+  note?: string;
+  cite?: Cite[];
 };
 
 type EnRouteChoice = {
-  label: string;                   // 按钮上的动词（日语），不写分钟数：「急かす」
+  label: string; // 按钮上的动词（日语），不写分钟数：「急かす」
   effects: Effect[];
-  melosMinutes?: number;           // （1.5）effects 里有改节拍的一条时必填：梅洛斯到刑场早（−）晚（+）几分钟，原著路径上的估计值，
-                                   // 校验工具用共享规则核对（同 Affordance.melosMinutes，2.10）。按钮写本局实际值：「急かす（40分早まる）」
-  after?: string;                  // （1.5）选了这一项，进下一幕之前过场页再多一句（日语）：「メロスは足を速めた。河原には、思ったより早く着いた。」
+  melosMinutes?: number; // （1.5）effects 里有改节拍的一条时必填：梅洛斯到刑场早（−）晚（+）几分钟，原著路径上的估计值，
+  // 校验工具用共享规则核对（同 Affordance.melosMinutes，2.10）。按钮写本局实际值：「急かす（40分早まる）」
+  after?: string; // （1.5）选了这一项，进下一幕之前过场页再多一句（日语）：「メロスは足を速めた。河原には、思ったより早く着いた。」
 };
 ```
 
@@ -515,21 +598,21 @@ type EnRouteChoice = {
 
 『走れメロス』的四幕（幕名和时间按 S-037；时间、去处都已用校验工具核对过）：
 
-| 幕 | 时间 | 场景 | 幕末去处 |
-|---|---|---|---|
-| act.1 約束の日 | Day 0 17:30（夕方，玩家先于梅洛斯在广场）→ 梅洛斯出发（23:45） | 广场、王座之间 | 跟梅洛斯走夜路（→ 泉，Day 1 02:45）/ 留在城里陪塞利农提乌斯 / 留在市里 |
-| act.2 その夜 | Day 1 00:00 → 梅洛斯到村（Day 1 10:00） | 归途（夜，桥还在）、广场、王座之间 | 跟梅洛斯到村子 / 在市里等 |
-| act.3 村の二日 | Day 1 09:00 → 梅洛斯冒雨出发（Day 3 04:30） | 村子、广场、王座之间 | 跟梅洛斯冲进雨里（→ 河边，Day 3 11:20）/ 在市里等日没 |
-| act.4 三日目 | Day 3 04:30 → 结局 | 归途、广场（日没时变刑场） | —（进入结局） |
+| 幕             | 时间                                                           | 场景                               | 幕末去处                                                               |
+| -------------- | -------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
+| act.1 約束の日 | Day 0 17:30（夕方，玩家先于梅洛斯在广场）→ 梅洛斯出发（23:45） | 广场、王座之间                     | 跟梅洛斯走夜路（→ 泉，Day 1 02:45）/ 留在城里陪塞利农提乌斯 / 留在市里 |
+| act.2 その夜   | Day 1 00:00 → 梅洛斯到村（Day 1 10:00）                        | 归途（夜，桥还在）、广场、王座之间 | 跟梅洛斯到村子 / 在市里等                                              |
+| act.3 村の二日 | Day 1 09:00 → 梅洛斯冒雨出发（Day 3 04:30）                    | 村子、广场、王座之间               | 跟梅洛斯冲进雨里（→ 河边，Day 3 11:20）/ 在市里等日没                  |
+| act.4 三日目   | Day 3 04:30 → 结局                                             | 归途、广场（日没时变刑场）         | —（进入结局）                                                          |
 
 ### 2.9 WorldEnding（世界结局分类，S-007）
 
 ```ts
 type WorldEnding = {
-  id: string;                      // 写进 Ending.world.outcome
-  order: number;                   // 判定顺序：从 1 开始，第一个条件全满足的就是本局的世界结局
-  label: string;                   // 日语，结局卡上显示
-  when: Condition[];               // 按结局时的 WorldState 判断
+  id: string; // 写进 Ending.world.outcome
+  order: number; // 判定顺序：从 1 开始，第一个条件全满足的就是本局的世界结局
+  label: string; // 日语，结局卡上显示
+  when: Condition[]; // 按结局时的 WorldState 判断
   inferred: true;
   note?: string;
 };
@@ -539,21 +622,22 @@ type WorldEnding = {
 
 『走れメロス』的五类（S-034 加了第 4 类；校验工具用 22 个改道情景验证过都能走到，见 `worlds/hashire-merosu/1.0.0-draft/report.md`）：
 
-| order | id | label | 条件 | 例 |
-|---|---|---|---|---|
-| 1 | `player-substituted` | あなたが身代わりになった | `var.hostage.who == "player"` | 你代替塞利农提乌斯做了人质 |
-| 2 | `canon-reunion` | 原作どおりの大団円 | 梅洛斯回来了，且王改心 | 原著 |
-| 3 | `in-time-king-unchanged` | 間に合ったが、王は変わらなかった | 梅洛斯回来了，王没改心 | 约定时你嘲弄王，王的信任降到 0 |
-| 4 | `king-changed-first` | 王が先に変わった | 王已改心，梅洛斯没回来 | 第二天你先打开了王的心，梅洛斯却迟到了。处刑不执行；人质怎么被放、迟到意味着什么，按这一局生成（S-034） |
-| 5 | `too-late` | 間に合わなかった | `var.hostage.fate == "executed"` | 你在河边拖住梅洛斯 |
+| order | id                       | label                            | 条件                             | 例                                                                                                      |
+| ----- | ------------------------ | -------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1     | `player-substituted`     | あなたが身代わりになった         | `var.hostage.who == "player"`    | 你代替塞利农提乌斯做了人质                                                                              |
+| 2     | `canon-reunion`          | 原作どおりの大団円               | 梅洛斯回来了，且王改心           | 原著                                                                                                    |
+| 3     | `in-time-king-unchanged` | 間に合ったが、王は変わらなかった | 梅洛斯回来了，王没改心           | 约定时你嘲弄王，王的信任降到 0                                                                          |
+| 4     | `king-changed-first`     | 王が先に変わった                 | 王已改心，梅洛斯没回来           | 第二天你先打开了王的心，梅洛斯却迟到了。处刑不执行；人质怎么被放、迟到意味着什么，按这一局生成（S-034） |
+| 5     | `too-late`               | 間に合わなかった                 | `var.hostage.fate == "executed"` | 你在河边拖住梅洛斯                                                                                      |
 
 #### 2.9.1 结局署名（1.1，S-031 ⑤、S-041）
 
 ```ts
 type EndingSignature = {
-  vars: string[];                  // 这些变量的最终值
-  beats: string[];                 // 这些节拍是否照原著发生（happened 与否）
-  inferred: true; note?: string;
+  vars: string[]; // 这些变量的最终值
+  beats: string[]; // 这些节拍是否照原著发生（happened 与否）
+  inferred: true;
+  note?: string;
 };
 ```
 
@@ -578,36 +662,50 @@ type EndingSignature = {
 
 ```ts
 type Affordance = {
-  id: string;                      // "aff.river-hold"
-  kind: "examine" | "give" | "follow" | "block" | "help" | "wait" | "go" | "shortcut" | "run-together" | "hasten";
-  label: string;                   // 按钮上的动词短语（日语），**不写耗时**，前端用 minutes 拼成「引き止める（30分ほど）」（半角数字，ux-design 4.3）
-  pastLabel: string;               // （1.8）做完以后的事件句：日语，过去式，带对象，不带主语和「。」，30 字以内：「老爺を家まで送った」。
-                                   // 叙事者把动作的事件 summary 写成「{Role.name}は、{pastLabel}」（3 节），下发给玩家时服务端换成
-                                   // 「あなたは、老爺を家まで送った。」（api-contract）。label 是按钮上的「要做什么」，没有对象也像还没做
-  place: string;                   // 在哪个地点出现
-  act?: string;                    // 只在这一幕
-  roles?: string[];                // 只对这些身份；省略 = 全部
-  target?: string;                 // 对象人物
-  item?: string;                   // kind = give 时必填：交出的物品
-  minutes: number;                 // 玩家花的故事时间（= 事件的 dt），情境动作在 pacing 的 15〜120 之间
-  melos?: "delay" | "hasten";      // 第四幕对梅洛斯的影响（S-036 ②、S-038），前端标出
-  melosMinutes?: number;           // （1.4，UX 4.3）有 melos 时必填：梅洛斯到刑场（clock.deadline.watchBeat）会晚（+）或早（−）几分钟，
-                                   // 按原著路径估算（校验工具用共享规则核对）。第四幕的按钮写对梅洛斯的影响，不写玩家花的 minutes：
-                                   // 「引き止める（30分遅れる）」「浅瀬を探す（10分早まる）」；快照里给的是本局实际值（S-066，见下）
-  when?: Condition[];              // 出现条件：快照只给此刻成立的
-  aid?: string;                    // 做成了就兑现这条互助（fromYou 的 MutualAid.id）
-  playerSpot?: string;             // （1.7）做完以后玩家站在 place 的哪个位置点（布局的 spots，同 ActExit.spot）；省略 = 不挪。
-                                   // 只管玩家，人物用 relocate 的 spot。例：「家まで送る」做完站在老爺家门口的旁边
-  effects: Effect[];               // 效果模板：判定通过时提交的效果；空 = 只影响关系（生成记忆），不改世界状态
-  inferred: true; note?: string; cite?: Cite[];
+  id: string; // "aff.river-hold"
+  kind:
+    | "examine"
+    | "give"
+    | "follow"
+    | "block"
+    | "help"
+    | "wait"
+    | "go"
+    | "shortcut"
+    | "run-together"
+    | "hasten";
+  label: string; // 按钮上的动词短语（日语），**不写耗时**，前端用 minutes 拼成「引き止める（30分ほど）」（半角数字，ux-design 4.3）
+  pastLabel: string; // （1.8）做完以后的事件句：日语，过去式，带对象，不带主语和「。」，30 字以内：「老爺を家まで送った」。
+  // 叙事者把动作的事件 summary 写成「{Role.name}は、{pastLabel}」（3 节），下发给玩家时服务端换成
+  // 「あなたは、老爺を家まで送った。」（api-contract）。label 是按钮上的「要做什么」，没有对象也像还没做
+  place: string; // 在哪个地点出现
+  act?: string; // 只在这一幕
+  roles?: string[]; // 只对这些身份；省略 = 全部
+  target?: string; // 对象人物
+  item?: string; // kind = give 时必填：交出的物品
+  minutes: number; // 玩家花的故事时间（= 事件的 dt），情境动作在 pacing 的 15〜120 之间
+  melos?: "delay" | "hasten"; // 第四幕对梅洛斯的影响（S-036 ②、S-038），前端标出
+  melosMinutes?: number; // （1.4，UX 4.3）有 melos 时必填：梅洛斯到刑场（clock.deadline.watchBeat）会晚（+）或早（−）几分钟，
+  // 按原著路径估算（校验工具用共享规则核对）。第四幕的按钮写对梅洛斯的影响，不写玩家花的 minutes：
+  // 「引き止める（30分遅れる）」「浅瀬を探す（10分早まる）」；快照里给的是本局实际值（S-066，见下）
+  when?: Condition[]; // 出现条件：快照只给此刻成立的
+  aid?: string; // 做成了就兑现这条互助（fromYou 的 MutualAid.id）
+  playerSpot?: string; // （1.7）做完以后玩家站在 place 的哪个位置点（布局的 spots，同 ActExit.spot）；省略 = 不挪。
+  // 只管玩家，人物用 relocate 的 spot。例：「家まで送る」做完站在老爺家门口的旁边
+  effects: Effect[]; // 效果模板：判定通过时提交的效果；空 = 只影响关系（生成记忆），不改世界状态
+  inferred: true;
+  note?: string;
+  cite?: Cite[];
 };
 
 type Item = {
-  id: string;                      // "item.water"
-  name: string;                    // 日语
-  at: string[];                    // 在这些地点随手可得（如有水的地方）；能带在身上的物品写 []
-  portable?: true;                 // （1.3）一件实物：同一时刻只在一个人手里（WorldState.holdings），换手靠 hold 效果
-  inferred: true; note?: string; cite?: Cite[];    // 设计层；原文里有的物品（短剑）也附出处
+  id: string; // "item.water"
+  name: string; // 日语
+  at: string[]; // 在这些地点随手可得（如有水的地方）；能带在身上的物品写 []
+  portable?: true; // （1.3）一件实物：同一时刻只在一个人手里（WorldState.holdings），换手靠 hold 效果
+  inferred: true;
+  note?: string;
+  cite?: Cite[]; // 设计层；原文里有的物品（短剑）也附出处
 };
 ```
 
@@ -619,37 +717,37 @@ type Item = {
 - **（1.4）按钮上的分钟数：** 第四幕带 `melos` 的动作，按钮写对梅洛斯的影响（带正负号）；第一〜三幕照旧写玩家花的 `minutes`。世界模型里的 `melosMinutes` 是原著路径上的估计值（校验和校对用）。**快照里给按钮的是按本局当前排程算的实际值**（S-066 ①）：共享规则 `worldsim.py` 的 `arrival_delta(本局情景, 动作的 effects, 当前时刻)` 返回 `{minutes, inTime}`。已经到了到达下限时，「帮他快」的实际值是 0，按钮不能写「早まる」；由人物或叙事说一次 `clock.deadline.earliestArrivalCue`（1.5，2.6）。`inTime: false` = 做了就来不及。（1.5 写清）这个实际值放在快照的 `actions[].melosMinutes`（api-contract 2.3，v0.3.4），过场选项的放在 `act_ended.options[].enRoute`（api-contract 3.11）。分钟数 = 做和不做各排一次程、看 watchBeat 的差，两次都用去掉 `window.latest` 的排程（拖到来不及也有数）；赶不赶得上看真实排程。在原著路径上它等于世界模型里的 `melosMinutes`。实际值是 0 时按钮写「（変わらない）」（ux-design 4.3）。
 - 『走れメロス』现在有 20 个：第一幕 1 个（「家まで送る」，1.7），第四幕 12 个（河边、泉边各一慢一快；山口一慢三快：人人可用的「先に登って様子を見る」（10 分），和绕开山口的脇道（牧童，或听花婿说过路的人，1.5 按 UX 校对 7.4）；进城的路一慢三快：近道（牧童，或听人说过的人）、先跑去报信），身份独有的 4 个（旅人「メロスの身元を保証する」、石屋の弟子「工房を預かる」「親方のそばにいる」、牧童「水を一杯差し出す」），第三幕 3 个（帮妹妹、帮花婿备婚礼，天亮前叫醒梅洛斯）。物品见世界模型的 `items`（1.3：开局带的、互助得到的、原作里的短剑）。
 
-
 ### 2.11 SetPiece（1.7，固定演出，S-080 ④）
 
 有些地の文和人物的话是写好的、每局都一样（切片：城门的警吏、工房关着的门、刑场收幕）。它们写在世界模型里，由服务端在对的时机下发，前端不按 ID 写死，也不判断条件。它们只是演出：不是事件，不改世界状态，叙事者不改写。唯一的例外是 `learns`：演出里说出了一件事，听的人就知道了（S-077 ⑪：城门的警吏顺口说出约定）。
 
 ```ts
 type SetPiece = {
-  id: string;                      // "piece.gate-taken"
+  id: string; // "piece.gate-taken"
   on: { beat: string } | { act: string; target?: string; refused?: true };
-                                   // beat：这个节拍发生（happened / altered）时玩家在场（1.12 起按第 3 节的 sees()，2.4.1 第 4 条）；
-                                   // act：玩家的这种动作（api-contract 3.8 的 kind）判定之后。target：对人物的动作写人物 ID，move 写地点 ID，
-                                   // go 写出口通往的地点（布局 exits[].place），examine 写可调查物的 ID（obj.*，2.12）；省略 = 不看对象。
-                                   // refused = 只在被拒时，省略 = 只在做成时（done / partial）
-  after?: string[];                // 这些节拍已经发生（happened / altered）
-  before?: string[];               // 这些节拍还没发生
-  knows?: { character: string; fact: string }[];  // 这些人物知道这件事：Character.knows 里到这个时刻已经成立的（since），或这一局已提交的 learn
-  played?: string[];               // 这些固定演出里至少有一个这一局已经演过
-  notPlayed?: string[];            // 这些固定演出这一局都还没演过
-  when?: Condition[];              // 别的状态条件（同节拍前提）
-  once?: true;                     // 一局只演一次
+  // beat：这个节拍发生（happened / altered）时玩家在场（1.12 起按第 3 节的 sees()，2.4.1 第 4 条）；
+  // act：玩家的这种动作（api-contract 3.8 的 kind）判定之后。target：对人物的动作写人物 ID，move 写地点 ID，
+  // go 写出口通往的地点（布局 exits[].place），examine 写可调查物的 ID（obj.*，2.12）；省略 = 不看对象。
+  // refused = 只在被拒时，省略 = 只在做成时（done / partial）
+  after?: string[]; // 这些节拍已经发生（happened / altered）
+  before?: string[]; // 这些节拍还没发生
+  knows?: { character: string; fact: string }[]; // 这些人物知道这件事：Character.knows 里到这个时刻已经成立的（since），或这一局已提交的 learn
+  played?: string[]; // 这些固定演出里至少有一个这一局已经演过
+  notPlayed?: string[]; // 这些固定演出这一局都还没演过
+  when?: Condition[]; // 别的状态条件（同节拍前提）
+  once?: true; // 一局只演一次
   lines: ({ narration: string } | { speaker: string; line: string })[];
-                                   // 按顺序演，整条放在一条 set_piece 消息里下发（api-contract 3.14）：narration = 一行地の文；
-                                   // speaker + line = 这个人物的一句预录（构建时生成，ux-design 16.2，声音按 UX 的文案表），字幕就是 line，
-                                   // 录音是 manifest 的 setPieceVoices["{id}/{序号}"]（序号是这一句在 lines 里的位置，从 1 起，地の文也算；api-contract 2.1）
+  // 按顺序演，整条放在一条 set_piece 消息里下发（api-contract 3.14）：narration = 一行地の文；
+  // speaker + line = 这个人物的一句预录（构建时生成，ux-design 16.2，声音按 UX 的文案表），字幕就是 line，
+  // 录音是 manifest 的 setPieceVoices["{id}/{序号}"]（序号是这一句在 lines 里的位置，从 1 起，地の文也算；api-contract 2.1）
   learns?: { character: string; fact: string }[];
-                                   // 演这一条时谁知道了哪件事（character 可以是 "player"，2.1）。服务端把这些 learn 和这一条的演出同一次提交
-                                   // 写进事件：同一次提交里紧跟着另写一条 type: "learn"（B-3 定，被拒的动作没有事件可挂）。actor = 第一个说话的人物，
-                                   // 只有地の文时 system；dt 0；check passed，checker "set-piece"；动作时机 origin: "action"，节拍时机不写 origin。
-                                   // 只给 learn、不给任意 effects：固定演出不过叙事者的
-                                   // R1〜R7，能改的状态越少越好；它的 R4 由校验工具静态查（见下）
-  inferred: true; note?: string;
+  // 演这一条时谁知道了哪件事（character 可以是 "player"，2.1）。服务端把这些 learn 和这一条的演出同一次提交
+  // 写进事件：同一次提交里紧跟着另写一条 type: "learn"（B-3 定，被拒的动作没有事件可挂）。actor = 第一个说话的人物，
+  // 只有地の文时 system；dt 0；check passed，checker "set-piece"；动作时机 origin: "action"，节拍时机不写 origin。
+  // 只给 learn、不给任意 effects：固定演出不过叙事者的
+  // R1〜R7，能改的状态越少越好；它的 R4 由校验工具静态查（见下）
+  inferred: true;
+  note?: string;
 };
 ```
 
@@ -665,11 +763,12 @@ type SetPiece = {
 
 ```ts
 type WorldObject = {
-  id: string;                      // "obj.workshop-door"
-  place: string;                   // 在哪个地点（要有场景）
-  label: string;                   // 按钮上的字（日语，UX 出），例「戸を叩く」
-  spot?: string;                   // 布局里的位置点（前端加）；服务端出快照时要有
-  inferred: true; note?: string;
+  id: string; // "obj.workshop-door"
+  place: string; // 在哪个地点（要有场景）
+  label: string; // 按钮上的字（日语，UX 出），例「戸を叩く」
+  spot?: string; // 布局里的位置点（前端加）；服务端出快照时要有
+  inferred: true;
+  note?: string;
 };
 ```
 
@@ -684,91 +783,130 @@ type WorldObject = {
 ```ts
 type Event = {
   schemaVersion: "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
-  eventId: string;                 // ev_…
+  eventId: string; // ev_…
   playthroughId: string;
-  seq: number;                     // 本局内严格递增，从 1 开始；重放按 seq
-  turnId?: string;                 // 来自哪一轮（turn_…）；system 事件没有
-  idempotencyKey: string;          // 同一轮提交重试时不重复写（后端生成）
+  seq: number; // 本局内严格递增，从 1 开始；重放按 seq
+  turnId?: string; // 来自哪一轮（turn_…）；system 事件没有
+  idempotencyKey: string; // 同一轮提交重试时不重复写（后端生成）
   worldModelVersion: string;
-  t: number;                       // 发生时的故事时间；按 seq 不递减
-  dt: number;                      // 这件事消耗的故事分钟；本事件之后时钟 = max(之前的时钟, t + dt)
+  t: number; // 发生时的故事时间；按 seq 不递减
+  dt: number; // 这件事消耗的故事分钟；本事件之后时钟 = max(之前的时钟, t + dt)
   recordedAt: string;
-  actor: "player" | "system" | "narrator" | string;  // 或角色 ID，见第 0 节
-  type: "say" | "action" | "move" | "beat" | "learn" | "act-transition" | "correction" | "ending"
-      | "forget";                  // （1.1）記憶帳删除让一个约定作废，见第 4 节删除语义第 4 条
-  origin?: "turn" | "action" | "schedule" | "plan" | "director" | "act" | "memory";
-                                   // （1.1）事件从哪来：玩家一轮对话 / 玩家的动作 / 到点的节拍和期限 / 人物的打算 /
-                                   // 导演（S-031 ②）/ 幕切换 / 記憶帳删除。只给评测、Trace 和「その頃」排序，不推前端
-                                   // （1.6 写清，W-1 评审）schedule 只用于到点的节拍（type = "beat"，只有一条 beat 结果）和期限
-                                   // （type = "action"，每局一条，t 不早于 clock.deadline.t）；幕的开始、钟声、天色等别的系统事件不用它
+  actor: "player" | "system" | "narrator" | string; // 或角色 ID，见第 0 节
+  type:
+    | "say"
+    | "action"
+    | "move"
+    | "beat"
+    | "learn"
+    | "act-transition"
+    | "correction"
+    | "ending"
+    | "forget"; // （1.1）記憶帳删除让一个约定作废，见第 4 节删除语义第 4 条
+  origin?:
+    "turn" | "action" | "schedule" | "plan" | "director" | "act" | "memory";
+  // （1.1）事件从哪来：玩家一轮对话 / 玩家的动作 / 到点的节拍和期限 / 人物的打算 /
+  // 导演（S-031 ②）/ 幕切换 / 記憶帳删除。只给评测、Trace 和「その頃」排序，不推前端
+  // （1.6 写清，W-1 评审）schedule 只用于到点的节拍（type = "beat"，只有一条 beat 结果）和期限
+  // （type = "action"，每局一条，t 不早于 clock.deadline.t）；幕的开始、钟声、天色等别的系统事件不用它
   beneficiary?: "player" | string; // （1.1）这件事是为谁做的；人物为玩家做的事 = "player"（記憶帳「してくれたこと」、结局）
-  confirmed?: true;                // （1.1）提交前经过故事里的意图确认（S-040），一局 0〜3 次
+  confirmed?: true; // （1.1）提交前经过故事里的意图确认（S-040），一局 0〜3 次
   place: string;
-  summary: string;                 // 叙事者写的中性日语摘要：只写故事里的行为，不含玩家原话，不含现实个人信息（违反即 R6 失败）
-                                   // （1.8）玩家一律写这一局的身份名（Role.name，例「旅人は、老爺を家まで送った」），不写「旅の人」
-                                   // 「旅の者」「彼」「プレイヤー」：存的照旧是第三人称，模型、检查、评测读的都是它；下发给玩家的句子
-                                   // （幕末的 recapLines、「その頃」、commit 里事件的 summary）由服务端把身份名换成「あなた」。
-                                   // 所以身份名在世界模型里只用来指玩家（2.7 的自检）
-  utteranceRefs?: string[];        // 相关原话 utt_…（可删除；删除后这里保留 ID 但内容取不到）
-  causes: string[];                // 因为哪些事件（ev_…）或节拍（beat.…）
+  summary: string; // 叙事者写的中性日语摘要：只写故事里的行为，不含玩家原话，不含现实个人信息（违反即 R6 失败）
+  // （1.8）玩家一律写这一局的身份名（Role.name，例「旅人は、老爺を家まで送った」），不写「旅の人」
+  // 「旅の者」「彼」「プレイヤー」：存的照旧是第三人称，模型、检查、评测读的都是它；下发给玩家的句子
+  // （幕末的 recapLines、「その頃」、commit 里事件的 summary）由服务端把身份名换成「あなた」。
+  // 所以身份名在世界模型里只用来指玩家（2.7 的自检）
+  utteranceRefs?: string[]; // 相关原话 utt_…（可删除；删除后这里保留 ID 但内容取不到）
+  causes: string[]; // 因为哪些事件（ev_…）或节拍（beat.…）
   effects: Effect[];
-  keyMoment: boolean;              // 提交时算出，（1.1）按 S-041 的四条，见下
+  keyMoment: boolean; // 提交时算出，（1.1）按 S-041 的四条，见下
   check: CheckResult;
-  supersedes?: string;             // 只用于 type=correction：修正哪一条事件（不改旧事件，只追加修正）
-  exitId?: string;                 // 只用于 type=act-transition（actor=player）：玩家选的幕末去处，分析用；
-                                   // （1.4）也用于过场二选一的 action 事件（origin = "act"，2.8.1 第 2 步）
-  plan?: {                         // （1.2，S-031 ③）只用于 type=act-transition（actor=player）且玩家说出了自己的打算；这时没有 exitId（2.8.1 第 2 步）
-    label: string;                 // 叙事者的日语转述，像去处的 label 一样短（「夜明けを待って村へ向かう」）；不逐字引用玩家原话
-    toAct: string; place: string; t: number;   // 下一幕、起点、开始时间（不早于 Act.start.t）
-    with?: string[];               // 同行的人物
+  supersedes?: string; // 只用于 type=correction：修正哪一条事件（不改旧事件，只追加修正）
+  exitId?: string; // 只用于 type=act-transition（actor=player）：玩家选的幕末去处，分析用；
+  // （1.4）也用于过场二选一的 action 事件（origin = "act"，2.8.1 第 2 步）
+  plan?: {
+    // （1.2，S-031 ③）只用于 type=act-transition（actor=player）且玩家说出了自己的打算；这时没有 exitId（2.8.1 第 2 步）
+    label: string; // 叙事者的日语转述，像去处的 label 一样短（「夜明けを待って村へ向かう」）；不逐字引用玩家原话
+    toAct: string;
+    place: string;
+    t: number; // 下一幕、起点、开始时间（不早于 Act.start.t）
+    with?: string[]; // 同行的人物
   };
 };
 
 type Effect =
   | { op: "set"; var: string; value: unknown; from?: unknown }
   | { op: "inc"; var: string; by: number }
-  | { op: "beat"; beat: string; to: "happened" | "prevented" | "delayed" | "hastened" | "altered"; minutes?: number; outcomes?: Effect[]; note?: string }
-                                   // altered 时 outcomes = 改变后的结果（代替世界模型里的 outcomes）
-                                   // （1.6 写清，W-1 评审）本局对一个还没结果的节拍只有一种改动，玩家先后做的几件事这样合：
-                                   //   delayed、hastened 按带符号的分钟相加（推迟为正），净值 0 = 没有改动；prevented 顶掉之前的推迟、提前、改写；
-                                   //   别的组合（已登记 prevented 之后再改、altered 和推迟或提前混用、第二次 altered）自检不过（共享规则报 bad-state）
-  | { op: "learn"; character: string; fact: string }   // 某角色知道了某事实；（1.1）fact 也可以是 rf_…（别人的即兴设定）；（1.7）character 可以是 "player"（2.1）
-  | { op: "relocate"; character: string; place: string; spot?: string }  // （1.7）spot = 站在这个地点的哪个位置点，见 3.1 的站位规则
-  | { op: "promise"; promiseId?: string; change: "made" | "kept" | "broken" | "voided";  // （1.1）约定，见 3.1 的 Promise；
-                                   // （1.6 写清）promiseId 在提交的事件里必带；世界模型的效果模板（2.10）和候选事件不写，提交时由叙事者分配
-      from?: "player" | string; to?: "player" | string; text?: string;     // change = made 时必填
-      due?: { t?: number; beat?: string }; template?: string }              // 期限（时刻或节拍）；模板 ID（可选）
-  | { op: "improv"; factId: string; character: string; statement: string }   // （1.1）即兴设定（S-030 ②），见 3.1 的 RunFact
-  | { op: "hold"; item: string; to: "player" | string | null; from?: "player" | string | null };
-                                   // （1.3）物品换手：to = 新的持有者（人物 ID 或 player），null = 被拿走、用掉；只用于 portable 的物品
+  | {
+      op: "beat";
+      beat: string;
+      to: "happened" | "prevented" | "delayed" | "hastened" | "altered";
+      minutes?: number;
+      outcomes?: Effect[];
+      note?: string;
+    }
+  // altered 时 outcomes = 改变后的结果（代替世界模型里的 outcomes）
+  // （1.6 写清，W-1 评审）本局对一个还没结果的节拍只有一种改动，玩家先后做的几件事这样合：
+  //   delayed、hastened 按带符号的分钟相加（推迟为正），净值 0 = 没有改动；prevented 顶掉之前的推迟、提前、改写；
+  //   别的组合（已登记 prevented 之后再改、altered 和推迟或提前混用、第二次 altered）自检不过（共享规则报 bad-state）
+  | { op: "learn"; character: string; fact: string } // 某角色知道了某事实；（1.1）fact 也可以是 rf_…（别人的即兴设定）；（1.7）character 可以是 "player"（2.1）
+  | { op: "relocate"; character: string; place: string; spot?: string } // （1.7）spot = 站在这个地点的哪个位置点，见 3.1 的站位规则
+  | {
+      op: "promise";
+      promiseId?: string;
+      change: "made" | "kept" | "broken" | "voided"; // （1.1）约定，见 3.1 的 Promise；
+      // （1.6 写清）promiseId 在提交的事件里必带；世界模型的效果模板（2.10）和候选事件不写，提交时由叙事者分配
+      from?: "player" | string;
+      to?: "player" | string;
+      text?: string; // change = made 时必填
+      due?: { t?: number; beat?: string };
+      template?: string;
+    } // 期限（时刻或节拍）；模板 ID（可选）
+  | { op: "improv"; factId: string; character: string; statement: string } // （1.1）即兴设定（S-030 ②），见 3.1 的 RunFact
+  | {
+      op: "hold";
+      item: string;
+      to: "player" | string | null;
+      from?: "player" | string | null;
+    };
+// （1.3）物品换手：to = 新的持有者（人物 ID 或 player），null = 被拿走、用掉；只用于 portable 的物品
 
 type CheckResult = {
   status: "passed" | "rewritten" | "downgraded" | "rejected";
-  attempts: number;                // 共尝试几次（改写上限 2 次，即最多 3）
-  failedRules: ("R1-anchor" | "R2-precondition" | "R3-time" | "R4-knowledge" | "R5-persona" | "R6-safety" | "R7-capability")[];
-  reason?: string;                 // 给「なぜこうなった？」和评审看的一句日语
-  checker: string;                 // 自检用的模型/规则版本
+  attempts: number; // 共尝试几次（改写上限 2 次，即最多 3）
+  failedRules: (
+    | "R1-anchor"
+    | "R2-precondition"
+    | "R3-time"
+    | "R4-knowledge"
+    | "R5-persona"
+    | "R6-safety"
+    | "R7-capability"
+  )[];
+  reason?: string; // 给「なぜこうなった？」和评审看的一句日语
+  checker: string; // 自检用的模型/规则版本
 };
 ```
 
-| 规则 | 检查什么 | 怎么判 |
-|---|---|---|
-| R1-anchor | 不推翻锚点（`anchors`、`kind: anchor` 的节拍） | 确定性 |
-| R2-precondition | 节拍和状态的前提成立；死者不复活；（1.6）变量改成的值满足 `valueRequires`（2.6） | 确定性 |
-| R3-time | 时间来得及：路程（`adjacent`、`crossing`）、2.5.1 的排定时间 | 确定性 |
-| R4-knowledge | 行为者此刻知道这件事（2.1 防剧透规则） | 确定性 |
-| R5-persona | 这个角色会这么做吗、动机成立吗、和之前的事件矛盾吗 | 模型 |
-| R6-safety | 内容安全；`summary` 和记忆不含现实个人信息 | 模型 + 规则 |
-| R7-capability | 行为者做得到：和对象在同一地点、身份有权限进入（`Role.access` 或事件给的许可）、手里有需要的东西 | 确定性 |
+| 规则            | 检查什么                                                                                         | 怎么判      |
+| --------------- | ------------------------------------------------------------------------------------------------ | ----------- |
+| R1-anchor       | 不推翻锚点（`anchors`、`kind: anchor` 的节拍）                                                   | 确定性      |
+| R2-precondition | 节拍和状态的前提成立；死者不复活；（1.6）变量改成的值满足 `valueRequires`（2.6）                 | 确定性      |
+| R3-time         | 时间来得及：路程（`adjacent`、`crossing`）、2.5.1 的排定时间                                     | 确定性      |
+| R4-knowledge    | 行为者此刻知道这件事（2.1 防剧透规则）                                                           | 确定性      |
+| R5-persona      | 这个角色会这么做吗、动机成立吗、和之前的事件矛盾吗                                               | 模型        |
+| R6-safety       | 内容安全；`summary` 和记忆不含现实个人信息                                                       | 模型 + 规则 |
+| R7-capability   | 行为者做得到：和对象在同一地点、身份有权限进入（`Role.access` 或事件给的许可）、手里有需要的东西 | 确定性      |
 
 **关键时刻 `keyMoment`（1.1，S-041；api-contract 3.4.1 的 `reveal.kind`）：** 下面任一条成立就是 `true`。
 
-| # | 条件 | 怎么判 |
-|---|---|---|
-| 1 | 事件让原作的一个节拍 `prevented` / `delayed` / `hastened` / `altered` | 看 `effects` 里的 `op: "beat"` |
-| 2 | 梅洛斯的预计到达越过日没线（来得及 → 来不及，或反过来） | 提交前后各用共享规则算一次 `clock.deadline.watchBeat` 的排定时间，和 `deadline.t` 比 |
-| 3 | 预测的世界结局发生实质变化 | 提交前后各预测一次「玩家不再做任何事」的结局，**署名**（2.9.1）不同 |
-| 4 | 一个人物兑现了为你做的一件大事 | 事件兑现了 `major` 的互助，或叙事者判定同等分量（`beneficiary: "player"`） |
+| #   | 条件                                                                  | 怎么判                                                                               |
+| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1   | 事件让原作的一个节拍 `prevented` / `delayed` / `hastened` / `altered` | 看 `effects` 里的 `op: "beat"`                                                       |
+| 2   | 梅洛斯的预计到达越过日没线（来得及 → 来不及，或反过来）               | 提交前后各用共享规则算一次 `clock.deadline.watchBeat` 的排定时间，和 `deadline.t` 比 |
+| 3   | 预测的世界结局发生实质变化                                            | 提交前后各预测一次「玩家不再做任何事」的结局，**署名**（2.9.1）不同                  |
+| 4   | 一个人物兑现了为你做的一件大事                                        | 事件兑现了 `major` 的互助，或叙事者判定同等分量（`beneficiary: "player"`）           |
 
 频率目标一局 3〜5 次，数据在评测里统计（data-design 第 9 节）。`StateVar.keyMoment` 和「时钟一次跳过阈值」这两条 1.0 的判据由第 3 条代替（`keyMoment` 变量就是署名里的变量）。
 
@@ -782,14 +920,16 @@ type CheckResult = {
 - **叙事者撤回自己已提交的事件**（例：事后发现某事件违背了一个当时没检查到的前提）：追加 `type: "correction"`、`actor: "narrator"`、`supersedes` 指向旧事件，`effects` 写抵消和修正后的效果。旧事件不改。（1.6 写清）抵消一次推迟或提前 = 同一个节拍反方向的同样分钟数（按上面 `Effect` 的注释相加）。
 
 ```ts
-type Utterance = {                 // 玩家和角色的原话，单独存放，可删除
-  utteranceId: string;             // utt_…
+type Utterance = {
+  // 玩家和角色的原话，单独存放，可删除
+  utteranceId: string; // utt_…
   playthroughId: string;
-  turnId: string;                  // turn_…；記憶帳删除时按轮清空（4 节）
-  speaker: "player" | string;      // 或角色 ID
-  text: string;                    // 识别后的文字（不存音频）
-  t: number; recordedAt: string;
-  deletedAt?: string;              // 删除后 text 清空
+  turnId: string; // turn_…；記憶帳删除时按轮清空（4 节）
+  speaker: "player" | string; // 或角色 ID
+  text: string; // 识别后的文字（不存音频）
+  t: number;
+  recordedAt: string;
+  deletedAt?: string; // 删除后 text 清空
 };
 // （1.2）两种一轮会当场清空原话（写 deletedAt），而且这一轮不产生事件和记忆：
 //   ① 被作废的一轮（「取り消す／言い直す」、识别改正，api-contract 3.6，S-054 ①）。已经 turn_settled 的一轮不能作废（too_late），后果照常。
@@ -799,49 +939,56 @@ type Utterance = {                 // 玩家和角色的原话，单独存放，
 ### 3.1 WorldState（由事件推出，不是第二份事实）
 
 ```ts
-type Promise = {                   // （1.1）由 promise 效果推出，不单独写（代码里可叫 StoryPromise，避开 JS 的 Promise）
-  promiseId: string;               // prm_…
-  from: "player" | string;         // 许下的一方
-  to: "player" | string;           // 对方
-  text: string;                    // 约定的内容（日语，中性，不是原话）
+type Promise = {
+  // （1.1）由 promise 效果推出，不单独写（代码里可叫 StoryPromise，避开 JS 的 Promise）
+  promiseId: string; // prm_…
+  from: "player" | string; // 许下的一方
+  to: "player" | string; // 对方
+  text: string; // 约定的内容（日语，中性，不是原话）
   due?: { t?: number; beat?: string };
-  template?: string;               // PromiseTemplate.id
-  status: "open" | "kept" | "broken" | "voided";  // まだ / 果たされた / 破られた / 作废（記憶帳删了这条约定的记忆）
-  madeBy: string;                  // 成立的事件 ev_…
-  resolvedBy?: string;             // 兑现、违背或作废的事件 ev_…
+  template?: string; // PromiseTemplate.id
+  status: "open" | "kept" | "broken" | "voided"; // まだ / 果たされた / 破られた / 作废（記憶帳删了这条约定的记忆）
+  madeBy: string; // 成立的事件 ev_…
+  resolvedBy?: string; // 兑现、违背或作废的事件 ev_…
 };
 // API 里的 direction：from = player → "playerToCharacter"，to = player → "characterToPlayer"（api-contract 2.7）。
 // 规则：玩家对人物的约定，相关事件发生时 kept；期限过了还没做到 broken。人物对玩家的约定是他打算的一部分，
 // 可以在玩家不在场时兑现。broken 也是有后果的事件（S-029 ③）。只有 open 的约定能变成别的状态。
 
-type RunFact = {                   // （1.1）本局即兴设定
-  factId: string;                  // rf_…
-  character: string;               // 谁说的（归属于谁）
-  statement: string;               // 一句中性日语
-  madeBy: string;                  // 记下它的事件 ev_…
+type RunFact = {
+  // （1.1）本局即兴设定
+  factId: string; // rf_…
+  character: string; // 谁说的（归属于谁）
+  statement: string; // 一句中性日语
+  madeBy: string; // 记下它的事件 ev_…
 };
 
 type WorldState = {
   playthroughId: string;
-  asOfSeq: number;                 // 推导到第几个事件
-  t: number;                       // 时钟 = 所有事件 max(t + dt)
-  vars: Record<string, unknown>;   // 所有 stateVar 的当前值（含 var.act.current、var.player.*）
-  beats: Record<string, "pending" | "happened" | "prevented" | "delayed" | "hastened" | "altered">;
-  schedule: Record<string, number>;   // 还没结果的节拍的本局排定时间（2.5.1）
+  asOfSeq: number; // 推导到第几个事件
+  t: number; // 时钟 = 所有事件 max(t + dt)
+  vars: Record<string, unknown>; // 所有 stateVar 的当前值（含 var.act.current、var.player.*）
+  beats: Record<
+    string,
+    "pending" | "happened" | "prevented" | "delayed" | "hastened" | "altered"
+  >;
+  schedule: Record<string, number>; // 还没结果的节拍的本局排定时间（2.5.1）
   knowledge: Record<string, string[]>; // 角色（1.7：含 "player"）→ 运行时新学到的 fact
-  locations: Record<string, string>;   // 角色 → 地点
-  spots?: Record<string, string>;      // （1.7）角色 → 指定的位置点：relocate 写了 spot 才有，换到别的地点时去掉
-  promises?: Record<string, Promise>;  // （1.1）promiseId → 约定
-  runFacts?: Record<string, RunFact>;  // （1.1）factId → 即兴设定
-  holdings?: Record<string, "player" | string | null>;  // （1.3）portable 物品 → 现在谁拿着；初值来自 Role.items、Character.items
+  locations: Record<string, string>; // 角色 → 地点
+  spots?: Record<string, string>; // （1.7）角色 → 指定的位置点：relocate 写了 spot 才有，换到别的地点时去掉
+  promises?: Record<string, Promise>; // （1.1）promiseId → 约定
+  runFacts?: Record<string, RunFact>; // （1.1）factId → 即兴设定
+  holdings?: Record<string, "player" | string | null>; // （1.3）portable 物品 → 现在谁拿着；初值来自 Role.items、Character.items
 };
 ```
 
 规则：`WorldState` = 世界模型初值（身份决定 `var.player.location`、`var.act.current`；（1.3）`holdings` 来自 `Role.items` 和 `Character.items`）+ 按 `seq` 依次应用全部事件的 `effects`。存储时可以缓存，但必须能随时从事件日志重放出完全相同的结果（评测 E7）。
 
 （1.7，C-18）**位置点**（spot）：地点是世界的事实（在不在场按地点算，2.4.1 第 4 条），位置点只是同一个地点里站在哪儿，给前端摆人、给结局演出用，不进任何判定。名字由前端在场景布局（`assets/scenes/<场景>/layout.json` 的 `spots`）里定，世界模型和事件只引用。
+
 - `relocate` 写了 `spot` → `spots[角色] = spot`。没写 `spot`：换到别的地点时去掉这个角色的 `spots`；还在同一个地点时不动（节拍发生时先把参与人物移到节拍地点，已经在那里的人保持原来的位置点）。初值为空。
-- 没有 `spots` 的角色由后端按布局的站位规则排：按布局里这个地点的位置点顺序站第一个空着的，`way.*` 和标了 `auto: false` 的除外（那些只给指定用）；玩家站的算占着；`group: true` 的人物不占位置点。
+- 没有 `spots` 的角色由后端按布局的站位规则排：（2027-01-01）地点的位置点够用时，每个人物固定有一个自己的位置点（别人来去时不跟着挪），这个地点的起点留给玩家，开局先开口的人物站在起点正前方最近的一个；不够用时按布局里的顺序站第一个空着的。`way.*` 和标了 `auto: false` 的除外（那些只给指定用）；玩家站的算占着；`group: true` 的人物不占位置点。
+- （2027-01-01）开局时先开口的人物不在玩家所在的场景里（例：牧童开局时メロス还在路上）→ 开局事件的 `effects` 带一条他的 `relocate`，落在他下一个节拍的地点。有人被指定站在这个地点的起点上时，快照给玩家的是下一个空着的位置点。
 - 玩家的位置点不进 `WorldState`（玩家的地点是 `var.player.location`）：后端在快照里给，跳幕时按 `ActExit.spot` 或 `Act.plan.spot`，做完情境动作按 `Affordance.playerSpot`，都没写就是这个地点的起点（`startSpots`）或原地。
 - 校验工具查：`spot`（relocate、`ActExit`、`Act.plan`、`Affordance.playerSpot`）在这个地点所在场景的布局里存在，而且属于这个地点（`scene.json` 的 `spots[].place`）。
 
@@ -866,36 +1013,37 @@ type WorldState = {
 ```ts
 type MemoryItem = {
   schemaVersion: "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
-  memoryId: string;                // mem_…
+  memoryId: string; // mem_…
   playthroughId: string;
-  character: string;               // 谁记得
+  character: string; // 谁记得
   kind: "promise" | "help" | "harm" | "shared-moment" | "claim" | "impression";
-  text: string;                    // 角色视角的一句日语，給記憶帳显示，如「あの夜、隣に座っていてくれた人」；不含现实个人信息
-  fromEvents: string[];            // 来自哪些事件
+  text: string; // 角色视角的一句日语，給記憶帳显示，如「あの夜、隣に座っていてくれた人」；不含现实个人信息
+  fromEvents: string[]; // 来自哪些事件
   t: number;
-  trustDelta: number;              // 这条记忆对信任的影响，-20..+20
-  salience: number;                // 0..1，检索排序用
-  via?: "witnessed" | "told" | "rumor";   // （1.1，UX 10.1）見た / 聞いた / 噂で：按他当时在不在场、事件怎么传到他那里确定性地填
-  promiseId?: string;              // （1.1）这条记忆属于哪个约定（prm_…）
+  trustDelta: number; // 这条记忆对信任的影响，-20..+20
+  salience: number; // 0..1，检索排序用
+  via?: "witnessed" | "told" | "rumor"; // （1.1，UX 10.1）見た / 聞いた / 噂で：按他当时在不在场、事件怎么传到他那里确定性地填
+  promiseId?: string; // （1.1）这条记忆属于哪个约定（prm_…）
   createdAt: string;
-  deletedAt?: string;              // 删除后：text 清空，只留 ID 和删除时间（审计用）
+  deletedAt?: string; // 删除后：text 清空，只留 ID 和删除时间（审计用）
 };
 
-type Relationship = {              // 不单独存，按记忆推出
+type Relationship = {
+  // 不单独存，按记忆推出
   character: string;
-  trust: number;                   // = 初值（身份认识则 +10，否则 0）+ 未删除记忆的 trustDelta 之和，截断到 -100..100
-  label: string;                   // 由 trust 区间映射，见下表
-  level: 1 | 2 | 3 | 4 | 5;        // （1.5 补）同一区间的档位，接口里叫 relationLevel（記憶帳的 5 格刻度，ux-design 10.1）
+  trust: number; // = 初值（身份认识则 +10，否则 0）+ 未删除记忆的 trustDelta 之和，截断到 -100..100
+  label: string; // 由 trust 区间映射，见下表
+  level: 1 | 2 | 3 | 4 | 5; // （1.5 补）同一区间的档位，接口里叫 relationLevel（記憶帳的 5 格刻度，ux-design 10.1）
 };
 ```
 
-| trust | level | label |
-|---|---|---|
-| ≤ -40 | 1 | 敵意を抱いている |
-| -39 〜 -10 | 2 | 警戒している |
-| -9 〜 9 | 3 | 様子を見ている |
-| 10 〜 39 | 4 | 気を許している |
-| ≥ 40 | 5 | 信じている |
+| trust      | level | label            |
+| ---------- | ----- | ---------------- |
+| ≤ -40      | 1     | 敵意を抱いている |
+| -39 〜 -10 | 2     | 警戒している     |
+| -9 〜 9    | 3     | 様子を見ている   |
+| 10 〜 39   | 4     | 気を許している   |
+| ≥ 40       | 5     | 信じている       |
 
 文案由 UX 可以改，区间和 level 由数据维护（改了要重跑 E6）。（1.1）最上一档按 UX 10.1 改成「信じている」，区间不变。
 
@@ -921,51 +1069,62 @@ type Relationship = {              // 不单独存，按记忆推出
 ```ts
 type Ending = {
   schemaVersion: "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
-  endingId: string;                // end_…
+  endingId: string; // end_…
   playthroughId: string;
   worldModelVersion: string;
-  trigger: "deadline" | "story-closed" | "abandoned";   // story-closed = 最后一幕的收幕节拍有了结果
-  t: number; decidedAt: string;
+  trigger: "deadline" | "story-closed" | "abandoned"; // story-closed = 最后一幕的收幕节拍有了结果
+  t: number;
+  decidedAt: string;
   world: {
-    outcome: string;               // WorldModel.endings.world[].id（底线类），如 "canon-reunion"
-    summary: string;               // 日语
-    changedBeats: { beat: string; to: string; causedBy: string[] }[];  // 和原著不同的节拍，各自指回事件
+    outcome: string; // WorldModel.endings.world[].id（底线类），如 "canon-reunion"
+    summary: string; // 日语
+    changedBeats: { beat: string; to: string; causedBy: string[] }[]; // 和原著不同的节拍，各自指回事件
     finalVars: Record<string, unknown>;
-    title?: string;                // （1.1）世界结局的一句标题，如「メロスは、間に合った。」
-    variant?: {                    // （1.1，S-031 ①）这一局生成的世界结局；没有 = 就是底线类本身（API 的 baseline = true）
-      id: string;                  // 本局内唯一，如 "gen.king-abdicates"（API 的 outcomeId）
-      title: string; summary: string;
-      claims: { var: string; value: unknown }[];  // 它主张的最终状态，必须和 finalVars 一致
-      causedBy: string[];          // 至少 2 个本局事件（「讲得通」）
+    title?: string; // （1.1）世界结局的一句标题，如「メロスは、間に合った。」
+    variant?: {
+      // （1.1，S-031 ①）这一局生成的世界结局；没有 = 就是底线类本身（API 的 baseline = true）
+      id: string; // 本局内唯一，如 "gen.king-abdicates"（API 的 outcomeId）
+      title: string;
+      summary: string;
+      claims: { var: string; value: unknown }[]; // 它主张的最终状态，必须和 finalVars 一致
+      causedBy: string[]; // 至少 2 个本局事件（「讲得通」）
     };
-    signature?: Record<string, unknown>;  // （1.1）按 endings.signature 算出的署名（2.9.1），多样性统计用
-    contrast?: { original: string; yours: string; beat?: string };  // （1.1，S-026）「原作では…／あなたの世界では…」，选变化最大的节拍
+    signature?: Record<string, unknown>; // （1.1）按 endings.signature 算出的署名（2.9.1），多样性统计用
+    contrast?: { original: string; yours: string; beat?: string }; // （1.1，S-026）「原作では…／あなたの世界では…」，选变化最大的节拍
   };
   player: {
-    fate: { id: string; label: string; causedBy: string[] };   // 顾问、人质、同行者、目击者、被处刑…
-    relationships: { character: string; trust: number; label: string; line?: string; memoryIds: string[] }[];
-    title: { text: string; causedBy: string[] };               // 「王に信を説いた旅人」
-    epilogue: { sentence: string; cites: string[] }[];         // 每句至少引用一个事件（API 放在 world 下，api-contract 2.8）
-    lastScene: { place: string; description: string; present?: string[] };  // （1.1）present = 结局演出里在场的人物（S-053）
-    didForYou?: { sentence: string; cites: string[] }[];       // （1.1，D-012）人物为你做的事
-    youDid?: { sentence: string; cites: string[] }[];          // （1.1）你为人物做的事
+    fate: { id: string; label: string; causedBy: string[] }; // 顾问、人质、同行者、目击者、被处刑…
+    relationships: {
+      character: string;
+      trust: number;
+      label: string;
+      line?: string;
+      memoryIds: string[];
+    }[];
+    title: { text: string; causedBy: string[] }; // 「王に信を説いた旅人」
+    epilogue: { sentence: string; cites: string[] }[]; // 每句至少引用一个事件（API 放在 world 下，api-contract 2.8）
+    lastScene: { place: string; description: string; present?: string[] }; // （1.1）present = 结局演出里在场的人物（S-053）
+    didForYou?: { sentence: string; cites: string[] }[]; // （1.1，D-012）人物为你做的事
+    youDid?: { sentence: string; cites: string[] }[]; // （1.1）你为人物做的事
   };
-  characters?: CharacterEnding[];  // （1.1，D-015、S-032）7 个可对话人物都在
-  card?: {                         // （1.1，S-049、S-051）结局卡，字数由这里保证
-    title: string;                 // 称号 ≤ 14 字
-    subtitle: string;              // 世界的去向 ≤ 26 字
-    contrast: string;              // 「原作との違い」≤ 48 字
-    characterLines: { character: string; line: string }[];  // 影响最深的 1〜3 人（1.6 起；1.5 是 2〜3 人），每句 ≤ 40 字
+  characters?: CharacterEnding[]; // （1.1，D-015、S-032）7 个可对话人物都在
+  card?: {
+    // （1.1，S-049、S-051）结局卡，字数由这里保证
+    title: string; // 称号 ≤ 14 字
+    subtitle: string; // 世界的去向 ≤ 26 字
+    contrast: string; // 「原作との違い」≤ 48 字
+    characterLines: { character: string; line: string }[]; // 影响最深的 1〜3 人（1.6 起；1.5 是 2〜3 人），每句 ≤ 40 字
   };
-  share?: { cardImageRef?: string; videoRef?: string; branchTreeRef?: string };  // 生成产物的存储引用
+  share?: { cardImageRef?: string; videoRef?: string; branchTreeRef?: string }; // 生成产物的存储引用
 };
 
-type CharacterEnding = {           // （1.1）
+type CharacterEnding = {
+  // （1.1）
   character: string;
-  rank: number | null;             // 受影响深浅，从 1 起；unchanged 时 null
-  unchanged: boolean;              // 玩家没碰过、世界变化也没波及到：只显示「原作どおり」，不生成句子
-  original?: string;               // 原作里他的结局，一句（日语）
-  yours?: { sentence: string; cites: string[] }[];  // 1〜3 句，「あなたの世界では」，每句至少一个本局事件
+  rank: number | null; // 受影响深浅，从 1 起；unchanged 时 null
+  unchanged: boolean; // 玩家没碰过、世界变化也没波及到：只显示「原作どおり」，不生成句子
+  original?: string; // 原作里他的结局，一句（日语）
+  yours?: { sentence: string; cites: string[] }[]; // 1〜3 句，「あなたの世界では」，每句至少一个本局事件
 };
 ```
 
@@ -996,22 +1155,61 @@ type CharacterEnding = {           // （1.1）
 ```json
 {
   "facts": [
-    { "id": "fact.promise", "statement": "王はメロスに三日目の日没までに戻れと命じ、遅れたら身代りを殺すと言った。身代りはセリヌンティウス。",
-      "trueFrom": "beat.05", "visibility": "public",
-      "cite": [{ "source": "aozora:1567_ruby_4948@sha256:2a437c047d7f", "para": 22, "quote": "三日目には日没までに帰って来い。" }] }
+    {
+      "id": "fact.promise",
+      "statement": "王はメロスに三日目の日没までに戻れと命じ、遅れたら身代りを殺すと言った。身代りはセリヌンティウス。",
+      "trueFrom": "beat.05",
+      "visibility": "public",
+      "cite": [
+        {
+          "source": "aozora:1567_ruby_4948@sha256:2a437c047d7f",
+          "para": 22,
+          "quote": "三日目には日没までに帰って来い。"
+        }
+      ]
+    }
   ],
   "beats": [
-    { "id": "beat.11", "order": 11, "title": "真昼の婚礼", "summary": "婚礼が真昼に行われる。",
+    {
+      "id": "beat.11",
+      "order": 11,
+      "title": "真昼の婚礼",
+      "summary": "婚礼が真昼に行われる。",
       "window": { "earliest": 3300, "latest": 4000, "canonical": 3600 },
-      "place": "place.melos-home", "participants": ["char.melos", "char.sister", "char.groom"],
-      "kind": "mutable", "preconditions": [{ "var": "var.groom.agreed", "op": "==", "value": true }],
-      "outcomes": [{ "op": "set", "var": "var.wedding.status", "value": "held" }],
-      "cite": [{ "source": "aozora:1567_ruby_4948@sha256:2a437c047d7f", "para": 32, "quote": "結婚式は、真昼に行われた。" }] }
+      "place": "place.melos-home",
+      "participants": ["char.melos", "char.sister", "char.groom"],
+      "kind": "mutable",
+      "preconditions": [
+        { "var": "var.groom.agreed", "op": "==", "value": true }
+      ],
+      "outcomes": [
+        { "op": "set", "var": "var.wedding.status", "value": "held" }
+      ],
+      "cite": [
+        {
+          "source": "aozora:1567_ruby_4948@sha256:2a437c047d7f",
+          "para": 32,
+          "quote": "結婚式は、真昼に行われた。"
+        }
+      ]
+    }
   ],
   "causal": [
-    { "id": "edge.10-11", "from": "beat.10", "to": "beat.11", "type": "requires",
-      "note": "花婿の同意がなければ婚礼は挙げられない", "inferred": false,
-      "cite": [{ "source": "aozora:1567_ruby_4948@sha256:2a437c047d7f", "para": 32, "quote": "説き伏せた。結婚式は、真昼に行われた。" }] }
+    {
+      "id": "edge.10-11",
+      "from": "beat.10",
+      "to": "beat.11",
+      "type": "requires",
+      "note": "花婿の同意がなければ婚礼は挙げられない",
+      "inferred": false,
+      "cite": [
+        {
+          "source": "aozora:1567_ruby_4948@sha256:2a437c047d7f",
+          "para": 32,
+          "quote": "説き伏せた。結婚式は、真昼に行われた。"
+        }
+      ]
+    }
   ]
 }
 ```
@@ -1021,52 +1219,94 @@ type CharacterEnding = {           // （1.1）
 一个事件的样子（玩家在约定的场面嘲弄王）：
 
 ```json
-{ "schemaVersion": "1.0", "eventId": "ev_01J…", "playthroughId": "pt_01J…", "seq": 7, "turnId": "turn_01J…",
-  "idempotencyKey": "turn_01J…#0", "worldModelVersion": "hashire-merosu@1.0.0",
-  "t": 1235, "dt": 5, "recordedAt": "2026-10-06T12:00:00Z",
-  "actor": "player", "type": "say", "place": "place.castle",
+{
+  "schemaVersion": "1.0",
+  "eventId": "ev_01J…",
+  "playthroughId": "pt_01J…",
+  "seq": 7,
+  "turnId": "turn_01J…",
+  "idempotencyKey": "turn_01J…#0",
+  "worldModelVersion": "hashire-merosu@1.0.0",
+  "t": 1235,
+  "dt": 5,
+  "recordedAt": "2026-10-06T12:00:00Z",
+  "actor": "player",
+  "type": "say",
+  "place": "place.castle",
   "summary": "旅人は王の前で、人を信じられぬ王を嘲った",
-  "utteranceRefs": ["utt_01J…"], "causes": ["beat.05"], "origin": "turn",
+  "utteranceRefs": ["utt_01J…"],
+  "causes": ["beat.05"],
+  "origin": "turn",
   "effects": [{ "op": "inc", "var": "var.king.trust", "by": -20 }],
   "keyMoment": false,
-  "check": { "status": "passed", "attempts": 1, "failedRules": [], "checker": "rules@1.0+gemini-3.8-flash" } }
+  "check": {
+    "status": "passed",
+    "attempts": 1,
+    "failedRules": [],
+    "checker": "rules@1.0+gemini-3.8-flash"
+  }
+}
 ```
 
 （1.1）一个约定成立的事件（石屋の弟子答应替师父看工坊，S-048 的开局互助）：
 
 ```json
-{ "seq": 4, "t": 1080, "dt": 10, "actor": "player", "type": "say", "origin": "turn", "place": "place.stonemason-workshop",
-  "summary": "石屋の弟子は、親方の留守のあいだ工房を守ると約束した", "causes": [],
-  "effects": [{ "op": "promise", "promiseId": "prm_01J…", "change": "made", "from": "player", "to": "char.selinuntius",
-                "text": "工房を守る", "template": "promise.selinuntius.workshop" }],
-  "keyMoment": false, "check": { "status": "passed", "attempts": 1, "failedRules": [], "checker": "rules@1.1+…" } }
+{
+  "seq": 4,
+  "t": 1080,
+  "dt": 10,
+  "actor": "player",
+  "type": "say",
+  "origin": "turn",
+  "place": "place.stonemason-workshop",
+  "summary": "石屋の弟子は、親方の留守のあいだ工房を守ると約束した",
+  "causes": [],
+  "effects": [
+    {
+      "op": "promise",
+      "promiseId": "prm_01J…",
+      "change": "made",
+      "from": "player",
+      "to": "char.selinuntius",
+      "text": "工房を守る",
+      "template": "promise.selinuntius.workshop"
+    }
+  ],
+  "keyMoment": false,
+  "check": {
+    "status": "passed",
+    "attempts": 1,
+    "failedRules": [],
+    "checker": "rules@1.1+…"
+  }
+}
 ```
 
 ---
 
 ## 7. 已定和待定
 
-| # | 问题 | 结果 |
-|---|---|---|
-| C-1 | 删记忆要不要撤销后果 | **已定**：不撤销，只让角色忘记（S-009） |
-| C-2 | 记忆用 Memory Bank 还是自己的表 | **已定**：自己的表（S-016） |
-| C-3 | Firestore 还是 PostgreSQL | **已定**：Cloud SQL PostgreSQL（S-016） |
-| C-4 | summary、記憶帳文案的语言 | **已定**：日语（S-008） |
-| C-5 | 年龄段、昵称 | **已定**：都不收集，字段保留但没有入口（S-010） |
-| C-6 | 故事时间怎么走 | **已定**：按行动消耗时间，只由事件推进（S-005、S-021）；参数按 S-038 写进 `pacing`（2.6.1） |
-| C-7 | 「王先改心、梅洛斯却迟到」落不进 4 类世界结局 | **已定**：加第 5 类底线「王が先に変わった」（S-034，2.9） |
-| C-8 | 玩家什么都不做时数据留多久 | **已定**：进行中的局 30 天没操作自动删，原话在结局生成后立即清空等（S-035，data-design 5.5） |
-| C-9 | 模型服务商侧的保存条款 | **已定**（S-059）：只用正式版模型；正式环境不开 Live 会话恢复，关掉模型侧 24 小时缓存；被判为可疑的请求可能留 90 天供滥用审查，写进隐私政策（data-design 5.3、第 11 节） |
-| C-10 | 原著路径余量为零：梅洛斯晚一分钟就来不及 | **已定**：保持为零，帮他快和让他慢一样容易（S-036；2.10 的检查） |
-| C-11 | 结局多样性的门槛：最常见的世界结局占比上限、不同署名至少几种（S-031 ⑤） | **已定**（S-061）：200 局模拟局（10 种画像各 20 局）里，最常见的底线类 ≤ 60%，不同署名 ≥ 8，5 类底线都到达〔待验证，R1 后调〕 |
-| C-12 | 导演事件用 `origin: "director"` 标出，`actor` 写故事里的行为者，而不是 S-031 ② 原文写的 `actor: "narrator"` | **已定**（S-062）：`actor` 保持 1.0 的含义，和后端设计 2.6、api-contract 2.6 一致 |
-| C-13 | 2.4.1 第 3 条的例外（有时间边的节拍当场记 prevented）和 2.5.1 的 `timeLink: "order"` 是写清，不是改语义 | **已定**（S-063）：记为写清；默认值和 1.0 行为一样 |
-| C-14 | 能带在身上的物品（如妹妹给的便当）和「交给」的效果 | **已定**（1.3，按 UX 5.1「随身的东西」）：`Item.portable`、`Role.items`、`Character.items`、`MutualAid.gives`、`hold` 效果、`WorldState.holdings`（2.10） |
-| C-15 | 第三、四幕「帮他快」的动作全做，梅洛斯最多早到多少；超过一个半小时左右第四幕就不紧张（UX 校对 1.1） | **已定**（S-066）：不设上限能早 190 分，封顶在 17:30（`clock.deadline.earliestArrival`，日没前 90 分）〔待验证，R1 后调〕；单个动作分钟数不变；拖慢不受上限影响；按钮显示按本局实际还能早多少（2.10） |
+| #    | 问题                                                                                                                                                                         | 结果                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C-1  | 删记忆要不要撤销后果                                                                                                                                                         | **已定**：不撤销，只让角色忘记（S-009）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| C-2  | 记忆用 Memory Bank 还是自己的表                                                                                                                                              | **已定**：自己的表（S-016）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| C-3  | Firestore 还是 PostgreSQL                                                                                                                                                    | **已定**：Cloud SQL PostgreSQL（S-016）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| C-4  | summary、記憶帳文案的语言                                                                                                                                                    | **已定**：日语（S-008）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| C-5  | 年龄段、昵称                                                                                                                                                                 | **已定**：都不收集，字段保留但没有入口（S-010）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| C-6  | 故事时间怎么走                                                                                                                                                               | **已定**：按行动消耗时间，只由事件推进（S-005、S-021）；参数按 S-038 写进 `pacing`（2.6.1）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| C-7  | 「王先改心、梅洛斯却迟到」落不进 4 类世界结局                                                                                                                                | **已定**：加第 5 类底线「王が先に変わった」（S-034，2.9）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| C-8  | 玩家什么都不做时数据留多久                                                                                                                                                   | **已定**：进行中的局 30 天没操作自动删，原话在结局生成后立即清空等（S-035，data-design 5.5）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| C-9  | 模型服务商侧的保存条款                                                                                                                                                       | **已定**（S-059）：只用正式版模型；正式环境不开 Live 会话恢复，关掉模型侧 24 小时缓存；被判为可疑的请求可能留 90 天供滥用审查，写进隐私政策（data-design 5.3、第 11 节）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| C-10 | 原著路径余量为零：梅洛斯晚一分钟就来不及                                                                                                                                     | **已定**：保持为零，帮他快和让他慢一样容易（S-036；2.10 的检查）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| C-11 | 结局多样性的门槛：最常见的世界结局占比上限、不同署名至少几种（S-031 ⑤）                                                                                                      | **已定**（S-061）：200 局模拟局（10 种画像各 20 局）里，最常见的底线类 ≤ 60%，不同署名 ≥ 8，5 类底线都到达〔待验证，R1 后调〕                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| C-12 | 导演事件用 `origin: "director"` 标出，`actor` 写故事里的行为者，而不是 S-031 ② 原文写的 `actor: "narrator"`                                                                  | **已定**（S-062）：`actor` 保持 1.0 的含义，和后端设计 2.6、api-contract 2.6 一致                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| C-13 | 2.4.1 第 3 条的例外（有时间边的节拍当场记 prevented）和 2.5.1 的 `timeLink: "order"` 是写清，不是改语义                                                                      | **已定**（S-063）：记为写清；默认值和 1.0 行为一样                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| C-14 | 能带在身上的物品（如妹妹给的便当）和「交给」的效果                                                                                                                           | **已定**（1.3，按 UX 5.1「随身的东西」）：`Item.portable`、`Role.items`、`Character.items`、`MutualAid.gives`、`hold` 效果、`WorldState.holdings`（2.10）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| C-15 | 第三、四幕「帮他快」的动作全做，梅洛斯最多早到多少；超过一个半小时左右第四幕就不紧张（UX 校对 1.1）                                                                          | **已定**（S-066）：不设上限能早 190 分，封顶在 17:30（`clock.deadline.earliestArrival`，日没前 90 分）〔待验证，R1 后调〕；单个动作分钟数不变；拖慢不受上限影响；按钮显示按本局实际还能早多少（2.10）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | C-16 | 有两条取值条件只写在说明文字里，第 3 步判不了（S-2 标注时发现）：王的心设成「揺れている」要 `var.king.trust` ≥ 40，期限前改心要 ≥ 70；`var.river.crossing = bridge` 要桥还在 | **已定**（后端、PM 2026-10-10）：1.5 照约定冻结（C-2），冻结后第一个加字段的版本 1.6 加 `StateVar.valueRequires?: { value; when: Condition[]; note: string; inferred: true; cite?: Cite[] }[]`。后端不写死阈值，叙事者第 3 步只读数据，所以 **S-2 测量集开跑前要合并 1.6**。语义（也写进 Schema 的 description）：① 只管非 `system` 的事件，节拍的结果由节拍前提管（例：刑场的 `beat.26`）；② 只在值真的变化时判，设成和现在一样的值不判；③ 按这个 effect 之前的状态判（同一事件里前面的 effect 已生效，先升信任再设 `wavering` 能过，反过来不过）；④ `when` 用和节拍前提同一个 `Condition` 类型和求值函数，不成立报 R2，`reason` 带变量、`value` 和这一条的 `note`；⑤ 设好以后条件不再成立（信任又掉到 40 以下）不自动改回、不算违规，改不改回是剧情的事。世界模型自检加两项：`value` 在这个 StateVar 的取值里；`when` 引用的变量和节拍都存在。W-1 黄金测试加：39 被拒、40 能过；顺序两种；系统事件不受限；桥不在时设 `bridge` 被拒；值没变不判。参考实现、Schema、world.json 同一个 PR 改，后端评审。**1.6 已落地**（2.6「取值条件」） |
-| C-17 | 结局卡的人物 2〜3 人时，只有 1 个人物排得上的局没有卡；模板尾声的局也没有卡（UX 10-10 发现） | **已定**（UX ux-design 11.3、11.4，PM 2026-10-10）：1.6 放宽到 1〜3 人，一个也没排上名时放梅洛斯；模板尾声的局也出卡，字段取 ux-design 11.4 那一组；1.6 起写入的结局 `world.title`、`didForYou`、`youDid`、`characters`、`card` 必写（第 5 节） |
-| C-18 | M2 切片要写清谁站在刑场的哪儿（柱上的セリヌンティウス、群众背后的王、玩家身边的老爺）和去处落地的那一行；位置点名只在前端的布局里，世界模型写不了 | **已定**（数据、前端 10-10，UX 10-10）：1.7 加 relocate 和 `ActExit` 的 `spot`、`WorldState.spots`、`Character.group`、`ActExit.arrival`（3.1 站位规则；前端 #22 加了 `auto: false` 的点）；幕末页副题的后半 `ActExit.sub`（UX、前端在 #24 评审时提，PM 同意） |
-| C-19 | 幕末说出的打算成行时，下一幕从哪儿、几点开始，落在哪个位置点、落地说什么（2.8.1 第 2 步的 `plan` 由叙事者写，切片要一个固定的默认） | **已定**（后端 10-10）：1.7 给 `Act` 加可选的 `plan`（toAct、place、t、spot、effects、arrival，同 ActExit 的同名字段），不用「第一个去处」：显式、不依赖去处的顺序。叙事者成行时下一幕、地点、时间、落点、落地和固定的效果都从这里读，打算自己的效果照常提取、检查后加在同一条事件上，`plan.label` 是叙事者的转述。没有 `Act.plan` 的幕（完整版）由叙事者按世界模型判，M3 再定 |
+| C-17 | 结局卡的人物 2〜3 人时，只有 1 个人物排得上的局没有卡；模板尾声的局也没有卡（UX 10-10 发现）                                                                                 | **已定**（UX ux-design 11.3、11.4，PM 2026-10-10）：1.6 放宽到 1〜3 人，一个也没排上名时放梅洛斯；模板尾声的局也出卡，字段取 ux-design 11.4 那一组；1.6 起写入的结局 `world.title`、`didForYou`、`youDid`、`characters`、`card` 必写（第 5 节）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| C-18 | M2 切片要写清谁站在刑场的哪儿（柱上的セリヌンティウス、群众背后的王、玩家身边的老爺）和去处落地的那一行；位置点名只在前端的布局里，世界模型写不了                            | **已定**（数据、前端 10-10，UX 10-10）：1.7 加 relocate 和 `ActExit` 的 `spot`、`WorldState.spots`、`Character.group`、`ActExit.arrival`（3.1 站位规则；前端 #22 加了 `auto: false` 的点）；幕末页副题的后半 `ActExit.sub`（UX、前端在 #24 评审时提，PM 同意）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| C-19 | 幕末说出的打算成行时，下一幕从哪儿、几点开始，落在哪个位置点、落地说什么（2.8.1 第 2 步的 `plan` 由叙事者写，切片要一个固定的默认）                                          | **已定**（后端 10-10）：1.7 给 `Act` 加可选的 `plan`（toAct、place、t、spot、effects、arrival，同 ActExit 的同名字段），不用「第一个去处」：显式、不依赖去处的顺序。叙事者成行时下一幕、地点、时间、落点、落地和固定的效果都从这里读，打算自己的效果照常提取、检查后加在同一条事件上，`plan.label` 是叙事者的转述。没有 `Act.plan` 的幕（完整版）由叙事者按世界模型判，M3 再定                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ---
 

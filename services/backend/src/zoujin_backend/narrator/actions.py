@@ -521,13 +521,14 @@ async def narrate(
         "status": out.status,
         "failedRules": out.failed,
     }
+    fixed = narrate_line({**act, "role": role_name(book, state)}, out.status)
     try:
         # The span's status is this call's status; the action's result is on narrator.action (data-design section 8).
         # Span の status はこの呼び出しの状態。アクションの結果は narrator.action にある（data-design 第 8 節）。
         r = await n.pipeline.call("narrate", request, spend, span=span)
     except CallFailed:
-        return narrate_line(act, out.status)
-    return clean(str(r.output["text"]), "", frozenset(), limit=60) or narrate_line(act, out.status)
+        return fixed
+    return clean(str(r.output["text"]), "", frozenset(), limit=60) or fixed
 
 
 async def run_action(n: Narrator, task: Task) -> Result:

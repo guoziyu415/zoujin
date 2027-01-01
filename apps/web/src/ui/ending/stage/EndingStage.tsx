@@ -16,7 +16,6 @@ import {
   type EndingLine,
 } from "../../../stores/story";
 import { useUi } from "../../../stores/ui";
-import { useWorld } from "../../../stores/world";
 import { STAGE } from "../../../three/ending/where";
 import { track } from "../../../telemetry/telemetry";
 import { copy, fill } from "../../copy";
@@ -48,26 +47,15 @@ const SCENE_WAIT_MS = 20_000;
 // the player was in another scene when the story ended: the 3D changes to the execution ground first (three/World.tsx),
 // and the first line waits until it can be seen, at most SCENE_WAIT_MS
 function useStageScene(): boolean {
-  const [there, setThere] = useState(
-    () =>
-      flags.no3d ||
-      useUi.getState().scene === "failed" ||
-      useWorld.getState().world?.sceneId === STAGE.sceneId,
+  const shown = useUi(
+    (s) => s.scene === "failed" || s.shownScene === STAGE.sceneId,
   );
+  const [late, setLate] = useState(false);
   useEffect(() => {
-    if (there) return;
-    let left = useUi.getState().scene === "loading"; // the old scene is gone
-    const off = useUi.subscribe((s) => {
-      if (s.scene === "loading") left = true;
-      else if (left) setThere(true);
-    });
-    const id = setTimeout(() => setThere(true), SCENE_WAIT_MS);
-    return () => {
-      off();
-      clearTimeout(id);
-    };
-  }, [there]);
-  return there;
+    const id = setTimeout(() => setLate(true), SCENE_WAIT_MS);
+    return () => clearTimeout(id);
+  }, []);
+  return flags.no3d || shown || late;
 }
 
 export function EndingStage({
