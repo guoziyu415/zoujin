@@ -125,6 +125,8 @@ class Turn:
     said: str = ""
     act: Mapping[str, Any] | None = None
     flags: frozenset[str] = frozenset()
+    # The character this turn is a conversation with / このターンで話している相手
+    partner: str | None = None
 
 
 NO_TURN = Turn()
@@ -342,7 +344,21 @@ class _Judge:
             return self.where.get(who) in reach(self.ix, self.state, self.cur)
         if absent(self.ix, self.state, who):
             return False
-        return self.where.get(who) == self.ppl or self.cur.get("var.player.companionOf") == who
+        return self.where.get(who) == self.ppl or self.cur.get("var.player.companionOf") == who or self.across(who)
+
+    def across(self, who: str) -> bool:
+        """The one the player is talking with, a few steps away over the edge of the next place in the same scene: the
+        page lets people talk there (Melos at the edge of his yard, the shepherd boy on the village road), so what
+        they say and do together counts.
+
+        話している相手が、同じ場面の隣の場所との境を越えた数歩先にいる：ページはそこでも話せる（自分の家の前の
+        メロスと、村の道の牧童）ので、二人の言ったこと、したことは成り立つ。
+        """
+        at = self.where.get(who)
+        if who != self.turn.partner or at is None or at != self.state["locations"].get(who):
+            return False
+        scene = self.ix.places.get(at, {}).get("sceneRef")
+        return scene is not None and scene == self.ix.places.get(self.ppl, {}).get("sceneRef")
 
     def run(self) -> list[Hit]:
         self.safety()

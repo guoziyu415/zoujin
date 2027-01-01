@@ -64,11 +64,13 @@ export function Player({ scene }: { scene: LoadedScene }) {
         stand,
         () => useQuality.getState().assetTier === "high",
       );
+      cast.body.own = true;
     });
     return () => {
       live = false;
       cast.body?.dispose();
       cast.body = null;
+      body.userData.face = undefined;
       if (stand.parent !== body) body.add(stand);
     };
   }, [roleId, gl, body, stand, cast]);
@@ -140,7 +142,12 @@ export function Player({ scene }: { scene: LoadedScene }) {
         nav.nearest(spot.pos[0], spot.pos[2]);
       if (!at) return;
       rig.cam.yaw = spot.yaw;
-      const v = withOpening ? OPENING_VIEWS[spotName] : undefined;
+      const views = withOpening ? OPENING_VIEWS[spotName] : undefined;
+      const canvas = gl.domElement;
+      const v =
+        canvas.clientHeight >= canvas.clientWidth
+          ? (views?.portrait ?? views)
+          : views;
       const rot = manifest.sun.sceneRotationDeg;
       rig.opening = v
         ? {
@@ -179,7 +186,7 @@ export function Player({ scene }: { scene: LoadedScene }) {
       off();
       window.removeEventListener("zoujin:placeat", onPlaceAt);
     };
-  }, [nav, manifest, go]);
+  }, [nav, manifest, go, gl]);
 
   // places that are shut (scene.json places[], api-contract 2.3 places.enabled) and the workshop gate
   useEffect(() => {
@@ -347,6 +354,12 @@ export function Player({ scene }: { scene: LoadedScene }) {
     },
     [look],
   );
+  useEffect(() => {
+    rig.me = body;
+    return () => {
+      if (rig.me === body) rig.me = null;
+    };
+  }, [body]);
   const lookAround = (now: number) => {
     if (now - look.at < LOOK_MS) return;
     look.at = now;
@@ -460,8 +473,10 @@ export function Player({ scene }: { scene: LoadedScene }) {
     cast.x = p.x;
     cast.z = p.z;
     // down on one knee by someone sitting (castle.md 3.2); the stand-in just squats
+    body.userData.seat = rig.crouch ? "knee" : null;
     body.scale.y +=
-      ((rig.crouch ? 0.62 : 1) - body.scale.y) * Math.min(1, dt * 6);
+      ((rig.crouch && !body.userData.real ? 0.62 : 1) - body.scale.y) *
+      Math.min(1, dt * 6);
     if (moving) {
       const place = nav.placeOf(p.poly);
       nav.setPlayerPlace(place);

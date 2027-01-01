@@ -72,7 +72,7 @@ describe("castle staging", () => {
   it("frames the king from below and kneels by the sitting hostage", () => {
     expect(talkShot("char.king", 4, false)).toEqual({ back: 1.2, camY: 1.4 });
     expect(talkShot("char.king", 7, false)?.fov).toBe(25);
-    expect(talkShot("char.selinuntius", 1.35, true)?.headY).toBe(0.95);
+    expect(talkShot("char.selinuntius", 1.35, true)?.headY).toBe(1.1);
     expect(talkShot("char.selinuntius", 1.35, false)).toBeNull();
     expect(talkShot("char.selinuntius", 2, true)).toBeNull();
   });

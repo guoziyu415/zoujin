@@ -14,7 +14,7 @@ The narrator judges by `kind`:
   or not in hand → R7).
 - Anything else: goes through extraction (the input gets an extra `<action>`), 0-3 candidates go through steps 3-5,
   spending `pacing.situationalMinMinutes`.
-- `wait`: jump to the next beat at this place (before this act closes) and settle until just after it happens; none →
+- `wait`: jump to the next beat in this scene (before this act closes) and settle until just after it happens; none →
   refused.
 
 Judging (the steps that call models) happens outside the commit transaction; writing events happens inside it
@@ -38,7 +38,7 @@ so first write once on a copy of the state to learn whether a set piece takes ov
   手元にない → R7）。
 - それ以外：抽出を通し（入力に `<action>` が 1 つ増える）、0〜3 個の候補を第 3〜5 ステップに通し、
   `pacing.situationalMinMinutes` を使う。
-- `wait`：この場所の次のビート（この幕を閉じる前）まで飛び、それが起きた直後まで精算する。なければ refused。
+- `wait`：この場面の次のビート（この幕を閉じる前）まで飛び、それが起きた直後まで精算する。なければ refused。
 
 判定（モデルを呼ぶステップ）はコミットのトランザクションの外で行い、イベントの書き込みはトランザクションの中で行う
 （`write`）。同じ判定、同じ状態からは同じイベントが書かれる。演出は書いたあとの状態で決まるので、まず状態のコピーに
@@ -55,8 +55,9 @@ from typing import TYPE_CHECKING, Any
 
 from zoujin_backend.db.store import Run
 from zoujin_backend.ids import IdGen
+from zoujin_backend.models.text import narrate_line
 from zoujin_backend.narrator.pipeline import CallFailed, Counts, Spend, TurnInput
-from zoujin_backend.narrator.plans import clean, narrate_fallback
+from zoujin_backend.narrator.plans import clean
 from zoujin_backend.narrator.rules import Checked, reach
 from zoujin_backend.narrator.rules import index as rules_index
 from zoujin_backend.narrator.view import state_view
@@ -105,8 +106,8 @@ class Decision:
     # The situational action's minutes, the go distance, or situationalMinMinutes for an extracted action.
     # 状況アクションの minutes、go の道のり、抽出したアクションの situationalMinMinutes。
     minutes: int = 0
-    # The beat wait jumps to (None: no beats left at this place, so wait until the act closes).
-    # wait が飛ぶ先のビート（None：この場所にもうビートがないので、幕を閉じるまで待つ）。
+    # The beat wait jumps to (None: no beats left in this scene, so wait until the act closes).
+    # wait が飛ぶ先のビート（None：この場面にもうビートがないので、幕を閉じるまで待つ）。
     beat: str | None = None
     at: int = 0  # its scheduled time / その予定時刻
     counts: Counts = field(default_factory=Counts)
@@ -197,15 +198,18 @@ def exit_place(book: Book, state: SimState, target: str | None) -> str | None:
 
 
 def next_beat(book: Book, state: SimState, sched: Mapping[str, int]) -> str | None:
-    """wait: the next beat at this place (scheduled after now and before this act closes).
+    """wait: the next beat in this scene (scheduled after now and before this act closes). Not only at this place: a
+    wedding in the next house is something to wait for, not two days to skip.
 
-    wait：この場所の次のビート（予定時刻がいまより後で、この幕を閉じる前）。
+    wait：この場面の次のビート（予定時刻がいまより後で、この幕を閉じる前）。この場所だけではない：
+    隣の家の婚礼は待つべき出来事で、二日ぶん飛ばすものではない。
     """
     place = state["vars"]["var.player.location"]
     limit = wait_limit(book, state)
     best: tuple[int, int, str] | None = None
     for b, t in sched.items():
-        if book.beats[b]["place"] != place or t <= state["t"] or (limit is not None and t > limit):
+        here = book.beats[b]["place"] == place or same_scene(book, place, book.beats[b]["place"])
+        if not here or t <= state["t"] or t > limit:
             continue
         key = (t, int(book.beats[b]["order"]), b)
         best = key if best is None or key < best else best
@@ -259,9 +263,9 @@ async def decide(
         sched = schedule(book, state)
         beat = next_beat(book, state, sched)
         if beat is None:
-            # No beats left at this place before the act closes: wait until it closes (atLatest), settling the beats
+            # No beats left in this scene before the act closes: wait until it closes (atLatest), settling the beats
             # on the way as usual; otherwise time could only be moved on turn by turn through talking.
-            # この場所には幕を閉じる前のビートがもうない：幕を閉じるまで（atLatest）待ち、
+            # この場面には幕を閉じる前のビートがもうない：幕を閉じるまで（atLatest）待ち、
             # 途中のビートは通常どおり精算する。
             # そうしないと、話して 1 ターンずつ時間を進めるしかなくなる。
             limit = wait_limit(book, state)
@@ -364,7 +368,7 @@ def write(w: Writer, book: Book, turn_id: str, d: Decision) -> Outcome:
                     type="move",
                     origin="action",
                     place=place,
-                    summary=f"{who}は{book.places[d.target]['name']}へ移った",
+                    summary=moved(book, w.state, d),
                     effects=[{"op": "set", "var": "var.player.location", "value": d.target}],
                     check={"status": "passed", "attempts": 1, "failedRules": [], "checker": CHECKER_MOVE},
                     turn_id=turn_id,
@@ -481,6 +485,10 @@ def dry_run(book: Book, pid: str, state: SimState, run: Run, turn_id: str, d: De
     return write(w, book, turn_id, d)
 
 
+def moved(book: Book, state: SimState, d: Decision) -> str:
+    return f"{role_name(book, state)}は{book.places[str(d.target)]['name']}へ移った"
+
+
 async def narrate(
     n: Narrator, book: Book, state: SimState, d: Decision, out: Outcome, spend: Spend, span: Mapping[str, Any]
 ) -> str:
@@ -498,6 +506,8 @@ async def narrate(
         # 書いてはならない。
         act["intendedAction"] = d.affordance.get("label", d.affordance.get("pastLabel", ""))
     completed = [str(c.candidate["summary"]) for c in d.checked if c.passed and c.candidate.get("summary")]
+    if d.kind == "move" and out.status == "done":
+        completed = [moved(book, state, d)]  # a move has no candidates / move に候補はない
     if completed:
         # Only candidates that passed the checks and were actually committed, never rejected summaries.
         # 検査を通り実際にコミットした候補だけを渡し、却下された要約は含めない。
@@ -511,13 +521,14 @@ async def narrate(
         "status": out.status,
         "failedRules": out.failed,
     }
+    fixed = narrate_line({**act, "role": role_name(book, state)}, out.status)
     try:
         # The span's status is this call's status; the action's result is on narrator.action (data-design section 8).
         # Span の status はこの呼び出しの状態。アクションの結果は narrator.action にある（data-design 第 8 節）。
         r = await n.pipeline.call("narrate", request, spend, span=span)
     except CallFailed:
-        return narrate_fallback(out.status)
-    return clean(str(r.output["text"]), "", frozenset(), limit=60) or narrate_fallback(out.status)
+        return fixed
+    return clean(str(r.output["text"]), "", frozenset(), limit=60) or fixed
 
 
 async def run_action(n: Narrator, task: Task) -> Result:
@@ -587,7 +598,7 @@ def written(n: Narrator, w: Writer, book: Book, task: Task, req: Mapping[str, An
         msg["setPiece"] = out.piece["id"]
         push = [msg, {"type": "set_piece", "pieceId": out.piece["id"], "lines": [dict(x) for x in out.piece["lines"]]}]
     else:
-        msg["narration"] = d.narration or narrate_fallback(out.status)
+        msg["narration"] = d.narration or narrate_line({"kind": d.act}, out.status)
         push = [msg]
     info: Json = {"status": out.status, "minutes": out.minutes}
     if out.piece is not None:

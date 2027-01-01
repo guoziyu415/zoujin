@@ -1464,6 +1464,11 @@ li {
   text-wrap: pretty;
   word-break: auto-phrase;
 }
+h1,
+h2 {
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
 /* the act end's input (ux-design 4.4): on a phone the field takes the whole line, the talk key and 伝える under it,
    left and right; wider, the three side by side. The form's children join the grid */
 .ae-inputs {

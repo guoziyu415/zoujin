@@ -12,7 +12,12 @@ import { uuid } from "./ids";
 import { Live, type Ended } from "./live";
 import { rest } from "./rest";
 import { setWorld, useWorld } from "../stores/world";
-import { addNarration, initialVoice, useVoice } from "../stores/voice";
+import {
+  addNarration,
+  clearSpoken,
+  initialVoice,
+  useVoice,
+} from "../stores/voice";
 import { placePlayer, usePlayer } from "../stores/player";
 import { showToasts, useUi, type Toast } from "../stores/ui";
 import { setTelemetryContext, track } from "../telemetry/telemetry";
@@ -69,7 +74,9 @@ export class Session {
   private refilling: Promise<void> | null = null;
   private held: Api.CommitMessage[] = []; // commits that came while refilling
   private names: Record<string, string> = {};
-  private moves = new Map<string, string | null>(); // move actions waiting for their action_result: where from
+  private remembered = new Map<string, string>(); // character → the last impression shown as a toast
+  // move actions waiting for their action_result: where from and where to
+  private moves = new Map<string, { from: string | null; to: string }>();
   private unsentMove: string | null = null; // walked into a place while the socket was down
   private actChange: Api.CommitMessage[] = []; // the act change's commits, held until act_transition (3.11)
   // a spoken plan still thinking when the line dropped, and the server has no act end any more on welcome: the plan
@@ -175,6 +182,10 @@ export class Session {
       session: { character, status: "none" },
       suggestions: null,
     });
+    // what an action did before the conversation leaves the screen to it
+    const done = useUi.getState().worldAction?.status;
+    if (done && done !== "pending" && done !== "unknown")
+      useUi.setState({ worldAction: null });
     this.live.send({ type: "focus", character });
     this.voice.focused(character);
   }
@@ -196,7 +207,7 @@ export class Session {
       kind: "move",
       target: place,
     });
-    if (sent) this.moves.set(clientMsgId, from);
+    if (sent) this.moves.set(clientMsgId, { from, to: place });
     this.unsentMove = sent ? null : place;
   }
 
@@ -592,10 +603,19 @@ export class Session {
     }
     setWorld(withReveal(r.world, c.reveal), true);
     // the server put the player somewhere (a place shut with them in it, a situational action's playerSpot): 3.8
-    if (c.patch.player) placePlayer(r.world.player.place, c.patch.player.spot);
+    if (c.patch.player && !this.walkedThere(c.patch.player))
+      placePlayer(r.world.player.place, c.patch.player.spot);
     addNarration(...c.narration);
     if (c.cue) this.voice.cue(c.cue); // once: a commit seen before (resent after a drop) stops above
     showToasts(this.toasts(c));
+  }
+
+  // the commit of the player's own move: they are there already, or on their way. Placing them again would cut the walk
+  // at the place's edge (and with it the conversation they were walking up to).
+  private walkedThere(to: { place?: string; spot?: string }): boolean {
+    if (to.spot || !to.place) return false;
+    if (to.place === usePlayer.getState().place) return true;
+    return [...this.moves.values()].some((m) => m.to === to.place);
   }
 
   // the act ends: what was being said or done is dropped (3.11: the server refuses it now); the page takes over
@@ -631,6 +651,9 @@ export class Session {
       suggestions: null,
     });
     useStory.setState({ actEnd: null, transition: story.transition(m) });
+    // the last act's 「行動しました」 doesn't stay on the new act's screen
+    if (useUi.getState().worldAction?.status !== "pending")
+      useUi.setState({ worldAction: null });
   }
 
   // the ending (ux-design 11.1): input stops at once; a character's line being spoken finishes (at most ~3 s, then a
@@ -733,14 +756,17 @@ export class Session {
           ...(m.narration ? { narration: m.narration } : {}),
         },
       });
+    if (m.minutes > 0) clearSpoken();
     if (m.narration) {
       // the action that ended the story (3.13: its result comes after the closing set piece): into the staging
       if (useStory.getState().ending)
         addEndingLines([{ text: m.narration, speaker: null, early: true }]);
-      else addNarration(m.narration);
+      // the same line again (waiting, and waiting again) stays once
+      else if (useVoice.getState().narration.at(-1) !== m.narration)
+        addNarration(m.narration);
     }
     if (!this.moves.has(m.clientMsgId)) return;
-    const from = this.moves.get(m.clientMsgId) ?? null;
+    const from = this.moves.get(m.clientMsgId)?.from ?? null;
     this.moves.delete(m.clientMsgId);
     // the place had just shut (3.8): back where they came from, and no move for that
     if (m.status === "refused" && from) placePlayer(from);
@@ -756,6 +782,11 @@ export class Session {
     const out: Omit<Toast, "id">[] = [];
     for (const m of c.memories) {
       if (m.change === "deleted") continue;
+      // the same impression again after another turn: said once
+      if (m.kind === "impression" && m.text) {
+        if (this.remembered.get(m.character) === m.text) continue;
+        this.remembered.set(m.character, m.text);
+      }
       const head =
         m.kind === "promise" ? copy["toast.promise"] : copy["toast.memory"];
       out.push({

@@ -11,6 +11,7 @@ import { useEffect, useMemo } from "react";
 import { Group } from "three";
 import { flags } from "../app/flags";
 import { usePlayer } from "../stores/player";
+import { useVoice } from "../stores/voice";
 import { useWorld } from "../stores/world";
 import { levels } from "../audio/engine";
 import { useQuality } from "./quality/quality";
@@ -275,12 +276,25 @@ export function People({ scene }: { scene: LoadedScene }) {
     if (rig.staged) return;
     const dt = Math.min(0.05, dtRaw);
     const focus = usePlayer.getState().focusCharacter;
+    // someone speaking to the player first (an arrival) turns to them as well
+    const voice = useVoice.getState();
+    const calling =
+      voice.turn?.kind === "server" && !voice.turn.ended
+        ? voice.character?.speaker
+        : undefined;
     for (const [id, p] of people) {
       const was = p.at;
       let want = p.yaw;
-      if (id === focus || id === rig.talkTo || id === rig.talking) {
+      if (
+        id === focus ||
+        id === calling ||
+        id === rig.talkTo ||
+        id === rig.talking
+      ) {
         // the player's picked them: stop where they are and face the player
         want = Math.atan2(rig.player.x - p.at.x, rig.player.z - p.at.z);
+        // having called out to the player, they wait for an answer instead of turning their back again
+        if (id === calling) p.endYaw = want;
       } else if (p.path.length) {
         let step = p.speed * dt;
         while (step > 0 && p.path.length) {

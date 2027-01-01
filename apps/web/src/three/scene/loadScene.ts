@@ -150,7 +150,7 @@ export async function loadDetail(
   scene: LoadedScene,
   renderer: WebGLRenderer,
   onBytes: (n: number) => void,
-): Promise<void> {
+): Promise<number> {
   const { manifest } = scene;
   const load = textureLoader(scene, renderer, onBytes);
   const jobs: Promise<void>[] = [];
@@ -208,7 +208,17 @@ export async function loadDetail(
         }),
       );
   });
-  await Promise.all(jobs);
+  // one file that doesn't come leaves its material plain: it used to take the whole scene to a black screen
+  let missing = 0;
+  await Promise.all(
+    jobs.map((j) =>
+      j.catch((e: unknown) => {
+        missing++;
+        console.error(e);
+      }),
+    ),
+  );
+  return missing;
 }
 
 export function textureLoader(
@@ -232,6 +242,7 @@ export function textureLoader(
         return t;
       });
       scene.textures.set(file, p);
+      p.catch(() => scene.textures.delete(file)); // asked for again next time
     }
     return p;
   };

@@ -108,6 +108,8 @@ export class AudioEngine implements AudioPort {
   private held: Float32Array[] = []; // live voice waiting behind a prerecorded aizuchi
   private holdTag = -1;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
+  // voice that arrived while the worklets were still loading (the first line, on a slow phone): played once they are in
+  private early: { tag: number; samples: Float32Array }[] = [];
   private flushAt: number | null = null;
   lastFlushMs: number | null = null;
   private on: AudioEvents = {
@@ -138,7 +140,7 @@ export class AudioEngine implements AudioPort {
     s.connect(ctx.destination);
     s.start();
     if (!this.stream) setSessionType("playback");
-    void this.load();
+    this.load().catch((e: unknown) => console.warn("[audio] worklets", e));
   }
 
   // back on the page (frontend-design 9.5): false when the sound needs a tap to come back. A context that never
@@ -197,7 +199,14 @@ export class AudioEngine implements AudioPort {
       this.playNode = play;
       this.capNode = cap;
       if (this.source) this.source.connect(cap);
-    })();
+      const early = this.early;
+      this.early = [];
+      for (const e of early) this.play(e.tag, e.samples);
+    })().catch((e: unknown) => {
+      this.loading = null; // the next tap tries again
+      this.early = [];
+      throw e;
+    });
     return this.loading;
   }
 
@@ -256,13 +265,18 @@ export class AudioEngine implements AudioPort {
   // —— the characters' voice ——
 
   startTurn(tag: number): void {
+    this.early = [];
     this.turnStart.delete(tag);
     if (tag === this.resampleTag) this.resampler = null;
   }
 
   play(tag: number, samples: Float32Array): void {
     const ctx = this.ctx;
-    if (!ctx || !this.playNode) return;
+    if (!ctx) return;
+    if (!this.playNode) {
+      if (this.loading) this.early.push({ tag, samples });
+      return;
+    }
     if (tag !== this.resampleTag || !this.resampler) {
       this.resampler = new Resampler(VOICE_RATE, ctx.sampleRate);
       this.resampleTag = tag;
@@ -282,6 +296,7 @@ export class AudioEngine implements AudioPort {
   flush(): number {
     const at = performance.now();
     this.flushAt = at;
+    this.early = [];
     this.release(false);
     this.stopClip();
     this.playNode?.port.postMessage({ flush: true });
@@ -289,6 +304,7 @@ export class AudioEngine implements AudioPort {
   }
 
   fadeOut(ms: number): void {
+    this.early = [];
     const ctx = this.ctx;
     const bus = this.bus;
     if (!ctx || !bus) return;
@@ -318,7 +334,7 @@ export class AudioEngine implements AudioPort {
   }
 
   playing(): boolean {
-    return this.isPlaying || !!this.clipNode;
+    return this.isPlaying || !!this.clipNode || this.early.length > 0;
   }
 
   private ms(samples: number): number {

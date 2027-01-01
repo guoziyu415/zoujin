@@ -1,4 +1,4 @@
-"""mock 的内存状态：会话、局、发过的 commit、续玩要的未完成状态。重启就清空。"""
+"""The mock's state in memory: sessions, games, sent commits, and what a resume needs. Gone after a restart."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from zoujin_backend.ids import IdGen
 
 Json = Any
 
-SERVER_TURN_SEQ_BASE = 0x80000000  # 服务端发起的轮次 turnSeq 最高位为 1（3.1）
+SERVER_TURN_SEQ_BASE = 0x80000000  # turnSeq of a turn the server starts has the top bit set (3.1)
 
 
 def now_iso() -> str:
@@ -33,7 +33,7 @@ class LastTurn:
     status: str = "pending"  # settled / pending / lost
     player_text: str | None = None
     character_text: str | None = None
-    completed: bool = False  # 人物这一轮说完了（turn_complete）
+    completed: bool = False  # the character finished this turn (turn_complete)
 
     def to_json(self) -> Json:
         return {
@@ -50,21 +50,21 @@ class Playthrough:
     pid: str
     owner: str  # Session.sid
     role_id: str
-    snapshot: Json  # 当前场景的快照；lastSeq、pending、voice 读的时候现填
+    snapshot: Json  # snapshot of the scene now; lastSeq, pending and voice are filled in on reading
     ids: IdGen
     status: str = "active"
     updated_at: str = field(default_factory=now_iso)
     commits: list[Json] = field(default_factory=list)
     events: list[Json] = field(default_factory=list)
     last_seq: int = 0
-    names: dict[str, str] = field(default_factory=dict)  # 剧本里 {{id:前缀:名字}} → 运行时 ID
+    names: dict[str, str] = field(default_factory=dict)  # {{id:prefix:name}} in a script → the id at run time
     voice: Json = field(default_factory=lambda: {"enabled": True, "degraded": False, "minutesLeftToday": 52})
     confirm: Json | None = None
     confirm_deadline: float = 0.0
     act_end: Json | None = None
     safety_pause: bool = False
     approach: Json | None = None
-    arrival: Json | None = None  # 落地后要先开口的人物还在等 act_landed（3.11）
+    arrival: Json | None = None  # who speaks first after landing, waiting for act_landed (3.11)
     last_turn: LastTurn | None = None
     focused: str | None = None
     settled: set[str] = field(default_factory=set)
@@ -73,11 +73,11 @@ class Playthrough:
     ending_id: str | None = None
     ending_ready: bool = False
     plan_options: set[str] = field(default_factory=set)
-    act_change: list[Json] = field(default_factory=list)  # 最近一次幕切换推的（成行的 act_plan_result、act_transition）
-    act_change_seq: int | None = None  # 那次幕切换时的 last_seq
-    warm: dict[str, float] = field(default_factory=dict)  # 人物 → 会话就绪的时刻（time.monotonic）
-    reconnected: bool = False  # 重连后第一次准备会话，reason 是 reconnect
-    deleted_memories: dict[str, Json] = field(default_factory=dict)  # 記憶帳删过的记忆 → 删除时的响应
+    act_change: list[Json] = field(default_factory=list)  # what the last act change sent
+    act_change_seq: int | None = None  # last_seq at that act change
+    warm: dict[str, float] = field(default_factory=dict)  # character → when its session is ready (time.monotonic)
+    reconnected: bool = False  # first session after a reconnect, so the reason is reconnect
+    deleted_memories: dict[str, Json] = field(default_factory=dict)  # forgotten memory → the answer then
 
     def named_id(self, prefix: str, name: str) -> str:
         key = f"{prefix}:{name}"
@@ -88,7 +88,7 @@ class Playthrough:
     def touch(self) -> None:
         self.updated_at = now_iso()
 
-    # —— 读 ——
+    # -- reading --
 
     def pending(self) -> Json:
         confirm = None
@@ -120,7 +120,7 @@ class Playthrough:
     def welcome(self) -> Json:
         lt = self.last_turn
         if lt is not None and lt.status == "pending" and not lt.completed:
-            lt.status = "lost"  # 断线时人物还没说完（第 4 节）
+            lt.status = "lost"  # the line went down while the character was speaking (section 4)
         return {
             "type": "welcome",
             "lastSeq": self.last_seq,
@@ -133,7 +133,7 @@ class Playthrough:
         return [c for c in self.commits if c["seq"] > last_seq]
 
     def act_change_after(self, last_seq: int) -> list[Json]:
-        """重连时再推一次的幕切换（api-contract 第 4 节，v1.0.12）：最后一次提交是幕切换，客户端的 lastSeq 不晚于它。"""
+        """The act change to send again on reconnect (api-contract 4, v1.0.12): the last commit, not seen yet."""
         seq = self.act_change_seq
         if seq is None or seq != self.last_seq or last_seq > seq:
             return []
@@ -142,10 +142,10 @@ class Playthrough:
     def events_after(self, after_seq: int, limit: int) -> list[Json]:
         return [e for e in self.events if e["seq"] > after_seq][:limit]
 
-    # —— 发出的消息改状态 ——
+    # -- messages sent change the state --
 
     def number_commit(self, msg: Json, hidden: int | None) -> None:
-        """给 commit 编号：事件按顺序占 seq，再加上不可见的事件（默认：没有可见事件时 1 个）。"""
+        """Numbers a commit: its events take seq in order, plus the hidden ones (1 when none is visible)."""
         start = self.last_seq + 1
         for n, ev in enumerate(msg["events"]):
             ev["seq"] = start + n
@@ -153,19 +153,19 @@ class Playthrough:
         msg["fromSeq"] = start
         msg["seq"] = start + len(msg["events"]) + invisible - 1
         if msg["seq"] < start:
-            raise ValueError("commit 至少占一个 seq")
-        # 关键时刻的因果链里，剧本不写 seq 的事件步骤按事件 ID 现填（同一条 commit 里的事件这时才有 seq）
+            raise ValueError("a commit takes at least one seq")
+        # key moment chain: steps without seq get it from the event id here (events of this commit only have one now)
         reveal = msg.get("reveal")
         if reveal:
             known = {ev["eventId"]: ev["seq"] for ev in (*self.events, *msg["events"])}
             for step in reveal["chain"]:
                 if "eventId" in step and "seq" not in step:
                     if step["eventId"] not in known:
-                        raise ValueError(f"reveal.chain 里的 {step['eventId']} 不是发过的事件")
+                        raise ValueError(f"{step['eventId']} in reveal.chain was never sent")
                     step["seq"] = known[step["eventId"]]
 
     def fill_snapshot(self, snap: Json) -> None:
-        """act_transition 里的快照：局、序号、未完成状态和语音由 mock 现填。幕已经切了，没有待选的幕末。"""
+        """The snapshot in act_transition: game, number, pending and voice filled in here; no act end is open."""
         snap.update(playthroughId=self.pid, lastSeq=self.last_seq, status=self.status, voice=dict(self.voice))
         snap["pending"] = {**self.pending(), "actEnd": None}
 
@@ -226,7 +226,7 @@ class Playthrough:
                 lt.status = "settled"
                 lt.completed = True
                 if msg["outcome"] in ("retracted", "paused"):
-                    lt.player_text = lt.character_text = None  # 原话已清空（3.6、3.12）
+                    lt.player_text = lt.character_text = None  # the words are gone (3.6, 3.12)
             self.touch()
         elif t == "degraded":
             self.voice["degraded"] = True
@@ -240,7 +240,7 @@ class Playthrough:
             self.status = "ended"
             self.touch()
 
-    # —— 收到的消息改状态 ——
+    # -- messages received change the state --
 
     def on_received(self, msg: Json) -> None:
         t = msg["type"]
@@ -277,7 +277,7 @@ def _add_remove(items: list[Json], patch: Json, key: str) -> None:
 
 
 def apply_patch(snap: Json, patch: Json) -> None:
-    """commit.patch（3.4）：快照字段的增量，按 id 合并；actions、interactables 用 add / remove。"""
+    """commit.patch (3.4): changes to the snapshot, merged by id; actions and interactables use add / remove."""
     if "clock" in patch:
         snap["clock"].update(patch["clock"])
     for key in ("deadline", "forecast"):
@@ -287,7 +287,7 @@ def apply_patch(snap: Json, patch: Json) -> None:
         _merge_by_id(snap["places"], patch["places"])
     if "characters" in patch:
         _merge_by_id(snap["characters"], patch["characters"])
-        # 快照只列当前场景在场的；place 变成场景外的地点就是离场
+        # a snapshot only lists who is in the scene; a place outside it means they left
         here = {p["id"] for p in snap["places"]}
         snap["characters"] = [c for c in snap["characters"] if c["place"] in here]
     if "actions" in patch:

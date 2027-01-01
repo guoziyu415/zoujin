@@ -4,6 +4,7 @@
 // 「物語を綴じています（n秒）」 counting up, with the map offered after 20 s.
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useReducer, useRef, useState } from "react";
+import { flags } from "../../../app/flags";
 import { manifestQuery } from "../../../app/queries";
 import { navigate } from "../../../app/router";
 import { audio } from "../../../audio";
@@ -15,6 +16,7 @@ import {
   type EndingLine,
 } from "../../../stores/story";
 import { useUi } from "../../../stores/ui";
+import { STAGE } from "../../../three/ending/where";
 import { track } from "../../../telemetry/telemetry";
 import { copy, fill } from "../../copy";
 import { useEndingAuto } from "../settings";
@@ -40,6 +42,21 @@ import { cardShot, shotOf } from "./shots";
 export const BINDING_LONG_S = 20; // the map is offered after 20 s of waiting (ux-design 11.1)
 const TICK_MS = 100;
 const NO_LINES_MS = 3000;
+const SCENE_WAIT_MS = 20_000;
+
+// the player was in another scene when the story ended: the 3D changes to the execution ground first (three/World.tsx),
+// and the first line waits until it can be seen, at most SCENE_WAIT_MS
+function useStageScene(): boolean {
+  const shown = useUi(
+    (s) => s.scene === "failed" || s.shownScene === STAGE.sceneId,
+  );
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setLate(true), SCENE_WAIT_MS);
+    return () => clearTimeout(id);
+  }, []);
+  return flags.no3d || shown || late;
+}
 
 export function EndingStage({
   pid,
@@ -52,6 +69,7 @@ export function EndingStage({
   const overlayOpen = useStory((s) => !!s.overlay);
   const gate = useUi((s) => s.resumeGate);
   const auto = useEndingAuto();
+  const there = useStageScene();
   const manifest = useQuery(manifestQuery);
   const voices = manifest.data?.setPieceVoices;
   const pace = useRef<Pace>(initPace(auto));
@@ -91,7 +109,7 @@ export function EndingStage({
   // new lines from the server
   useEffect(() => {
     // before the character on stage has finished, the lines only gather (nothing shown, no shot)
-    if (!ending?.ready) return;
+    if (!ending?.ready || !there) return;
     const lines = ending.lines;
     if (lines.length <= fed.current) return;
     const fresh = lines.slice(fed.current);
@@ -123,7 +141,7 @@ export function EndingStage({
     if (more.length) setDone(false);
     apply(fx);
     render();
-  }, [ending?.lines, ending?.ready, voices]);
+  }, [ending?.lines, ending?.ready, there, voices]);
 
   // the clock
   useEffect(() => {
@@ -168,7 +186,7 @@ export function EndingStage({
   // no closing lines at all: the ending is already written, or none come within NO_LINES_MS — a reload in the middle
   // of the staging (the server sends ending_started again, not the set pieces): the binding line or the ending page
   const noLines = !ending?.lines.length;
-  const ready = !!ending?.ready;
+  const ready = !!ending?.ready && there;
   useEffect(() => {
     if (!noLines || !ready) return;
     if (ending?.endingId) return setDone(true);

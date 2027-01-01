@@ -329,7 +329,8 @@ def test_absent_characters_take_spots_last() -> None:
     sq = BOOK.scenes[BOOK.scene_of("place.syracuse-square", BOOK.act_of(s["vars"]))]
     seen = [(c["id"], c["place"]) for c in shown.values() if c["activity"] != "absent"]
     assert (OLD, "place.syracuse-square") in seen and len(seen) < len(shown)
-    alone = sq.character_spots(seen, {sq.player_spot("place.syracuse-square")})
+    cast = [c["id"] for c in first.world["characters"] if not c.get("group")]
+    alone = sq.character_spots(seen, {sq.player_spot("place.syracuse-square")}, cast, OLD)
     assert {c: shown[c]["spot"] for c, _ in seen} == alone
 
 
@@ -397,3 +398,27 @@ def test_slice_snapshot_follows_the_standing_rules() -> None:
     assert auto and all(c["spot"] not in {snap["player"]["spot"], *named.values()} for c in auto)
     for c in snap["characters"]:
         assert SCHEMAS.errors("api/common.schema.json", "#/$defs/CharacterPresence", c) == [], c
+
+
+def test_the_fixed_narration_says_what_was_done() -> None:
+    """Every action used to answer 「あなたは、そうした。」."""
+    from zoujin_backend.models.text import NARRATE_LINES, narrate_line
+
+    prep = {"kind": "help", "intendedAction": "婚礼の支度を手伝う"}
+    done = ["村の牧童は、メロスの妹を手伝い、婚礼の支度をした"]
+    assert (
+        narrate_line({**prep, "completedActions": done}, "done") == "あなたは、メロスの妹を手伝い、婚礼の支度をした。"
+    )
+    assert (
+        narrate_line({"kind": "go", "completedActions": ["旅人は王城へ向かった"]}, "done")
+        == "あなたは、王城へ向かった。"
+    )
+    moved = {"kind": "move", "completedActions": ["村の牧童はメロスの家と羊小屋へ移った"]}
+    assert narrate_line(moved, "done") == "あなたは、メロスの家と羊小屋へ来た。"
+    # a rewritten candidate may be about someone else: that is not said of the player
+    other = {**prep, "role": "村の牧童", "completedActions": ["老爺は首を横に振った"]}
+    assert narrate_line(other, "done") == NARRATE_LINES["done"]
+    assert narrate_line({"kind": "wait"}, "done") == "時が過ぎるのを、静かに待った。"
+    # someone else's action from an extracted act is not the player's
+    assert narrate_line({"kind": "help", "completedActions": ["メロスは立ち上がった"]}, "done") == NARRATE_LINES["done"]
+    assert narrate_line(prep, "refused") == NARRATE_LINES["refused"]

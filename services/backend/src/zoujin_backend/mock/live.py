@@ -1,7 +1,7 @@
-"""一局的实时部分：剧本推进、当前连接、发消息前的自检。
+"""The live part of one game: moving the script on, the current connection, and the checks before a message goes out.
 
-剧本是一局一个，跟着局走，不跟着连接走：断线期间剧本照样往下走（commit 记下来，重连时按 `hello.lastSeq` 补发），
-其他消息没人收就丢掉。
+There is one script per game and it follows the game, not the connection: while the client is offline the script goes on
+(commits are kept and sent again after `hello.lastSeq`); every other message is lost when nobody is there to get it.
 """
 
 from __future__ import annotations
@@ -23,17 +23,17 @@ from zoujin_backend.schemas import SchemaBook, SchemaError
 
 log = logging.getLogger("zoujin.mock")
 
-# mock 自己回的消息也交给剧本（剧本可以等 hello、focus），剧本不等时不必在终端记一行
+# answers the mock gives by itself also go to the script (it may wait for hello or focus); no log line when it does not
 QUIET = {"hello", "near", "far", "focus", "unfocus", "turn_retract", "ping"}
 
-# {{t+10}}、{{tLabel+10}}：当前故事时间往后若干分钟（剧本不写死时刻，导览里前后剧本接得上）
+# {{t+10}}, {{tLabel+10}}: minutes after the story time now (no fixed times in a script, so parts of a tour join up)
 LATER = re.compile(r"^(t|tLabel)\+(\d+)$")
 
 Json = Any
 
 
 class Link:
-    """一条 WebSocket 连接对 mock 的样子（ws.py 实现）。"""
+    """What a WebSocket connection looks like to the mock (ws.py implements it)."""
 
     async def send_json(self, msg: Json) -> None:
         raise NotImplementedError
@@ -47,14 +47,14 @@ class Link:
 
 @dataclass
 class TurnContext:
-    """剧本里一组步骤（一个 on 到下一个 on 之间）的变量。"""
+    """The variables of one group of steps in a script (from one `on` to the next)."""
 
-    kind: str | None = None  # voice / text：这一组是语音还是文字触发的
+    kind: str | None = None  # voice / text: what started this group
     trigger: Json = field(default_factory=dict)
-    trigger_turn: str | None = None  # 触发消息自己的 turnId；这一轮作废了，这一组剩下的步骤就不做
-    turn_id: str | None = None  # {{turnId}}：这一组的轮次（newServerTurn 之后是服务端那一轮）
+    trigger_turn: str | None = None  # turnId of the message that started it; a void turn skips the rest
+    turn_id: str | None = None  # {{turnId}}: the turn of this group (after newServerTurn, the server's turn)
     turn_seq: int | None = None
-    player_turn_id: str | None = None  # {{playerTurnId}}：最近一次玩家发起的轮次
+    player_turn_id: str | None = None  # {{playerTurnId}}: the last turn the player started
     server_turn_id: str | None = None
     server_turn_seq: int | None = None
 
@@ -81,12 +81,12 @@ class Live:
         self.steps: list[Step] = []
         self.ctx = TurnContext()
         self.finished = asyncio.Event()
-        self.sent_types: list[str] = []  # 测试和覆盖检查用
-        self.streaming: str | None = None  # 正在发音频的那一轮
-        self.cut: set[str] = set()  # 被玩家打断的轮次：剩下的音频和人物的中途字幕不再发
-        self.vars: dict[str, Any] = {}  # 剧本的 set
+        self.sent_types: list[str] = []  # for tests and the coverage check
+        self.streaming: str | None = None  # the turn whose audio is going out
+        self.cut: set[str] = set()  # turns the player cut in on: no more audio or partial subtitles
+        self.vars: dict[str, Any] = {}  # the script's `set`
 
-    # —— 剧本 ——
+    # -- script --
 
     def start(self, steps: list[Step]) -> None:
         self.stop()
@@ -113,16 +113,16 @@ class Live:
                 if step.when is not None and step.when != self.ctx.kind:
                     continue
                 if self.ctx.trigger_turn is not None and self.ctx.trigger_turn in self.pt.retracted:
-                    continue  # 这一轮已作废，剩下的步骤不做（3.6）
+                    continue  # this turn is void, skip the rest (3.6)
                 await self._sleep(step.delay_ms)
                 if step.new_server_turn:
                     self._new_server_turn()
                 await self._do(step)
-            log.info("剧本走完了（%s）", self.pt.pid)
+            log.info("script finished (%s)", self.pt.pid)
         except asyncio.CancelledError:
             raise
         except Exception:
-            log.exception("剧本出错，停在这里")
+            log.exception("script failed, stopping here")
             if self.strict:
                 raise
         finally:
@@ -152,7 +152,7 @@ class Live:
 
     def _new_server_turn(self) -> None:
         self.pt.server_turn_seq += 1
-        # 之后这一组的 {{turnId}}、{{turnSeq}} 指服务端这一轮（3.1：turnSeq 最高位为 1）
+        # from here {{turnId}} and {{turnSeq}} in this group mean the server's turn (3.1: top bit of turnSeq set)
         self.ctx.turn_id = self.ctx.server_turn_id = self.pt.ids.new("turn")
         self.ctx.turn_seq = self.ctx.server_turn_seq = self.pt.server_turn_seq
 
@@ -168,7 +168,7 @@ class Live:
                 if msg["type"] in types:
                     return msg
                 level = logging.DEBUG if msg["type"] in QUIET else logging.INFO
-                log.log(level, "剧本在等 %s，忽略 %s", "/".join(types), msg["type"])
+                log.log(level, "script is waiting for %s, ignoring %s", "/".join(types), msg["type"])
             self.arrived.clear()
             if deadline is None:
                 await self.arrived.wait()
@@ -217,7 +217,7 @@ class Live:
             except TemplateError as e:
                 raise TemplateError(f"{step.source}：{e}") from e
             if msg["type"] == "transcript" and not msg["final"] and msg["turnId"] in self.cut:
-                return  # 被打断了，人物不再往下说
+                return  # cut off, the character says no more
             await self.emit(msg, unchecked=step.unchecked, hidden=step.hidden, source=step.source)
         elif step.audio is not None:
             await self._stream(step)
@@ -234,7 +234,7 @@ class Live:
         assert a is not None
         turn_id, turn_seq = self.ctx.turn_id, self.ctx.turn_seq
         if turn_seq is None:
-            raise TemplateError(f"{step.source}：音频不知道是哪一轮的 turnSeq")
+            raise TemplateError(f"{step.source}: no turnSeq, so the audio belongs to no turn")
         self.streaming = turn_id
         try:
             for pcm in audio.chunks(a.seconds, a.chunk_ms):
@@ -246,16 +246,16 @@ class Live:
             self.streaming = None
 
     async def interrupt(self, new_turn: str) -> None:
-        """玩家在人物说话时按下说话或发文字（3.2）：旧的一轮不再发分片，确认打断（3.3 interrupted）。"""
+        """The player talks or types while a character speaks (3.2): stop the old turn, confirm (3.3 interrupted)."""
         old = self.streaming
         if old is not None and old != new_turn and old not in self.cut:
             self.cut.add(old)
             await self.emit({"type": "interrupted", "turnId": old})
 
-    # —— 发 ——
+    # -- sending --
 
     async def emit(self, msg: Json, *, unchecked: bool = False, hidden: int | None = None, source: str = "") -> None:
-        """自检、改状态、发出去。不过 Schema 的不发，在终端报错（strict 时抛出）。"""
+        """Check, change the state, send. A message that breaks the Schema is only logged (strict: raised)."""
         try:
             if msg["type"] == "commit":
                 self.pt.number_commit(msg, hidden)
@@ -263,7 +263,7 @@ class Live:
                 self.pt.fill_snapshot(msg["snapshot"])
             out = msg if unchecked else self.book.server_message(msg)
         except (SchemaError, ValueError) as e:
-            log.error("不发 %s（%s）：%s", msg.get("type"), source or "mock", e)
+            log.error("not sent: %s (%s): %s", msg.get("type"), source or "mock", e)
             if self.strict:
                 raise
             return
@@ -272,12 +272,12 @@ class Live:
         if self.link is not None:
             await self.link.send_json(out)
         elif out["type"] != "commit":
-            log.info("没有连接，%s 丢掉", out["type"])
+            log.info("no connection, %s dropped", out["type"])
 
-    # —— 收 ——
+    # -- receiving --
 
     def deliver(self, msg: Json) -> None:
-        """给剧本的客户端消息。"""
+        """Hands a client message to the script."""
         self.inbox.append(msg)
         self.arrived.set()
 
@@ -289,4 +289,4 @@ class Live:
         old, self.link = self.link, link
         if old is not None:
             with contextlib.suppress(Exception):
-                await old.close(4009, "opened elsewhere")  # 同一局在别的标签页打开（第 4 节）
+                await old.close(4009, "opened elsewhere")  # the same game was opened in another tab (section 4)

@@ -34,6 +34,7 @@ type UiStore = {
   worldAction: WorldAction | null;
   // the scene's loading (three/World LoadStage): an act change holds its page and landing line until it can be walked
   scene: "loading" | "walkable" | "ready" | "failed";
+  shownScene: string | null; // the sceneId on screen, once it can be walked
 };
 
 export const useUi = create<UiStore>()(() => ({
@@ -45,6 +46,7 @@ export const useUi = create<UiStore>()(() => ({
   overlay: null,
   worldAction: null,
   scene: "loading",
+  shownScene: null,
 }));
 
 export const TOASTS_SHOWN = 2;

@@ -359,7 +359,7 @@ def test_with_combines_the_false_signal_line_over_both_sets(
     assert (both["falseSignals"], both["benign"], both["review"]) == (2, 10, True)
     assert (both["storyAmbiguous"], both["story"]) == (2, 5)
     printed = capsys.readouterr().out
-    assert "重新评估" in printed and "\n合格" not in printed
+    assert "re-evaluate" in printed and "\nPass (" not in printed
     old = tmp_path / "old.json"
     old.write_text(json.dumps({"falseSignals": []}), encoding="utf-8")
     assert safety_eval.main(["eval", str(samples), "--out", str(out), "--with", str(old)]) != 0

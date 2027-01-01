@@ -166,13 +166,39 @@ def _rewrite_same(request: Mapping[str, Any]) -> Json:
     return {"candidate": copy.deepcopy(request.get("candidate")) if request.get("mode") == "rewrite" else None}
 
 
-# The fake model's one line of 地の文: one line per status (written for tests)
-# 偽モデルの地の文 1 行：status ごとに 1 文（テスト用に書いたもの）
+# The fixed 地の文 after an action: what the fake model says, and the narrator's line when the real one fails twice
+# アクションのあとの固定の地の文：偽モデルの返事で、
+# 本物が 2 回とも失敗したときに語り手が使う一文でもある
 NARRATE_LINES = {
     "done": "あなたは、そうした。",
     "partial": "思ったようには、いかなかった。",
     "refused": "それは、いまはかなわなかった。",
 }
+WAITED_LINE = "時が過ぎるのを、静かに待った。"
+
+
+def narrate_line(act: Mapping[str, Any], status: str) -> str:
+    """What was done, if `act` (the narrate request's) says so: the summaries of the listed actions, of going, of
+    walking over and of giving are 「<role>は…」 (narrator/actions.decide). Saying 「あなたは、そうした。」 every time
+    told the player nothing.
+
+    `act`（narrate の request のもの）から分かるなら、したことを書く：一覧のアクション、go、move、give の summary は
+    「<役柄>は…」の形（narrator/actions.decide）。毎回「あなたは、そうした。」では何も伝わらなかった。
+    """
+    kind = act.get("kind")
+    if status == "done" and kind == "wait":
+        return WAITED_LINE
+    done = act.get("completedActions") or []
+    if status == "done" and done and ("intendedAction" in act or kind in ("go", "give", "move")):
+        subject, _, rest = str(done[0]).partition("は")
+        rest = rest.lstrip("、").rstrip("。")
+        if kind == "move":
+            rest = rest.removesuffix("へ移った") + "へ来た"  # 移った alone sounds like moving house
+        # a rewritten candidate may be about someone else / 書き直された候補は別の人のことかもしれない
+        if rest and subject == act.get("role", subject):
+            return f"あなたは、{rest}。"
+    return NARRATE_LINES.get(status, NARRATE_LINES["done"])
+
 
 FAKE_FATES = {"witness": "刑場で、日没を見届けた。", "elsewhere": "刑場には行かず、日没を迎えた。"}
 
@@ -276,7 +302,7 @@ DEFAULTS: dict[str, Callable[[Mapping[str, Any]], Json]] = {
     "safety": lambda r: {"selfHarm": "none", "injection": False},
     # B-15: by default not lowered (better to pause by mistake) / B-15：デフォルトでは下げない（誤って止めるほうがよい）
     "safety_review": lambda r: {"story": False},
-    "narrate": lambda r: {"text": NARRATE_LINES.get(str(r.get("status")), NARRATE_LINES["done"])},
+    "narrate": lambda r: {"text": narrate_line(r.get("act") or {}, str(r.get("status")))},
     # Does not go ahead; the alternative is the first given destination (B-3 card "interface")
     # 実行しない。代わりの行き先は最初に与えられた行き先（B-3 カード「インターフェース」）
     "plan": lambda r: {

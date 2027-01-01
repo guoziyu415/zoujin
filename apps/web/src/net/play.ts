@@ -79,7 +79,7 @@ export const play = {
     if (current) apply(current, m);
   },
   // the talk key and what goes with it (frontend-design 7)
-  press: () => voice()?.press(),
+  press: (greet = false) => voice()?.press(greet),
   release: () => voice()?.release(),
   slide: (armed: boolean) => voice()?.slide(armed),
   retract: () => voice()?.retract(),

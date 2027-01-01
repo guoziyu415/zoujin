@@ -147,7 +147,7 @@ class TurnInput:
 
     @property
     def rules(self) -> Turn:
-        return Turn(said=self.player or "", act=self.act, flags=self.flags)
+        return Turn(said=self.player or "", act=self.act, flags=self.flags, partner=self.character)
 
     def doc(self) -> Json:
         """The request's `turn`: the player's words appear only here (the real client puts them in the `<utterance>`

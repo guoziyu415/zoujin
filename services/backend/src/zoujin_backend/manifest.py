@@ -144,12 +144,12 @@ def media_type(path: Path) -> str:
 
 def scene_packs(root: Path, scene_ids: Iterable[str]) -> dict[str, Pack]:
     """Scenes with a pack: for `scene.x` look at the entry file in `<root>/x/`. The directories the entry reaches (the
-    directories of `index.json`'s `packs[].manifest` and `sharedPacks`) must all exist one level below `<root>`,
-    otherwise the scene is left out.
+    directories of its `packs[].manifest` and `subPacks[].manifest`, and its `sharedPacks`) must all exist one level
+    below `<root>`, otherwise the scene is left out.
 
-    パックのあるシーン：`scene.x` は `<root>/x/` の入口ファイルを見る。入口からたどれるディレクトリ（`index.json` の
-    `packs[].manifest` があるディレクトリと `sharedPacks`）がすべて `<root>` の 1 階層下に存在しなければ、そのシーンは
-    出さない。
+    パックのあるシーン：`scene.x` は `<root>/x/` の入口ファイルを見る。入口からたどれるディレクトリ（その
+    `packs[].manifest` と `subPacks[].manifest` があるディレクトリ、および `sharedPacks`）がすべて `<root>` の
+    1 階層下に存在しなければ、そのシーンは出さない。
     """
     out = {}
     for sid in scene_ids:
@@ -167,42 +167,46 @@ def scene_packs(root: Path, scene_ids: Iterable[str]) -> dict[str, Pack]:
 
 def _reach(root: Path, folder: Path, entry: Path) -> tuple[str, ...] | None:
     """Names of the directories the entry reaches (its own first, the rest by name); escaping `<root>`, a missing
-    directory, or an unreadable `index.json` gives None (logged).
+    directory, or an unreadable entry gives None (logged). A scene that is its own pack (`scene.json`) also uses shared
+    and light packs next to it: the village did, they were not served, and the page stayed black.
 
-    入口からたどれるディレクトリ名（自分を先頭に、残りは名前順）。`<root>` から出る、ディレクトリがない、`index.json`
-    が読めない：None（ログに記録）。
+    入口からたどれるディレクトリ名（自分を先頭に、残りは名前順）。`<root>` から出る、ディレクトリがない、入口が
+    読めない：None（ログに記録）。自分がパックであるシーン（`scene.json`）も、隣の共有パックや光のパックを使う：
+    村がそうで、それらが配信されず、画面が黒いままだった。
     """
     names = {folder.name}
-    if entry.name == "index.json":
-        try:
-            index = json.loads(entry.read_text(encoding="utf-8"))
-            refs = [(folder / p["manifest"]).parent for p in index.get("packs", [])]
-            refs += [root / name for name in index.get("sharedPacks", [])]
-        except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
+    try:
+        index = json.loads(entry.read_text(encoding="utf-8"))
+        subs = [*index.get("packs", []), *index.get("subPacks", [])]
+        refs = [(folder / p["manifest"]).parent for p in subs]
+        refs += [root / name for name in index.get("sharedPacks", [])]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):  # ValueError: not JSON, not UTF-8
+        log.info(
+            "manifest: can't read %s of scene directory %s; left out / "
+            "manifest：%s（シーンディレクトリ %s）が読めないので出さない",
+            entry.name,
+            folder.name,
+            entry.name,
+            folder.name,
+        )
+        return None
+    top = Path(os.path.normpath(root))
+    for ref in refs:
+        # `..` is resolved only literally; scene directories may be symlinks
+        # `..` は字面どおりにだけたどる。シーンディレクトリはシンボリックリンクでもよい
+        d = Path(os.path.normpath(ref))
+        if d.is_dir() and (d == folder or folder in d.parents):
+            continue  # Inside its own directory, already counted / 自分のディレクトリ内なので、もう数に入っている
+        if d.parent != top or not d.is_dir():
             log.info(
-                "manifest: can't read index.json of scene directory %s; left out / "
-                "manifest：シーンディレクトリ %s の index.json が読めないので出さない",
+                "manifest: scene directory %s references a pack not one level below the scene pack directory; "
+                "left out / manifest：シーンディレクトリ %s が参照するパックがシーンパックディレクトリの "
+                "1 階層下にないので出さない",
                 folder.name,
                 folder.name,
             )
             return None
-        top = Path(os.path.normpath(root))
-        for ref in refs:
-            # `..` is resolved only literally; scene directories may be symlinks
-            # `..` は字面どおりにだけたどる。シーンディレクトリはシンボリックリンクでもよい
-            d = Path(os.path.normpath(ref))
-            if d.is_dir() and (d == folder or folder in d.parents):
-                continue  # Inside its own directory, already counted / 自分のディレクトリ内なので、もう数に入っている
-            if d.parent != top or not d.is_dir():
-                log.info(
-                    "manifest: scene directory %s references a pack not one level below the scene pack directory; "
-                    "left out / manifest：シーンディレクトリ %s が参照するパックがシーンパックディレクトリの "
-                    "1 階層下にないので出さない",
-                    folder.name,
-                    folder.name,
-                )
-                return None
-            names.add(d.name)
+        names.add(d.name)
     return (folder.name, *sorted(names - {folder.name}))
 
 

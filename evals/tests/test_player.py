@@ -534,7 +534,7 @@ def test_report_sums_up_simulations(world_ix: WorldIndex) -> None:
     sim = rep["simulations"]
     assert sim["all"]["runs"] == 2 and sim["all"]["ended"] == 2 and sim["all"]["outcomes"] == {"canon-reunion": 2}
     assert sim["melosHelper"]["runs"] == 1
-    assert "## 模拟局" in report.markdown(rep)
+    assert "## Simulated games" in report.markdown(rep)
     assert "simulations" not in report.build([], {"mode": "fake"})
 
 

@@ -17,6 +17,7 @@ import {
   NO_RESPONSE_MS,
   PREPARING_MS,
   STAGED_NARRATION_MS,
+  SILENT_MS,
   VoiceController,
   type Wire,
 } from "./controller";
@@ -338,6 +339,20 @@ describe("the key's gestures (ux-design 7.1)", () => {
     expect(events("talk_turn")).toHaveLength(0);
   });
 
+  it("the press that started the conversation: held, its words go; a light tap is only the greeting", () => {
+    const { v, wire } = setup({ ready: false });
+    v.press(true);
+    tick(120);
+    v.release();
+    expect(wire.types()).toContain("turn_retract");
+    expect(useVoice.getState()).toMatchObject({ note: null, turn: null });
+    v.press(true);
+    tick(1000);
+    expect(v.release()).not.toBeNull();
+    expect(wire.types().slice(-1)).not.toEqual(["turn_retract"]);
+    expect(wire.types().filter((t) => t === "activity_start")).toHaveLength(2);
+  });
+
   it("sliding up and letting go cancels: turn_retract, the words struck through", () => {
     const { v, wire } = setup();
     v.press();
@@ -415,6 +430,40 @@ describe("turn_complete (frontend-design 7.5, 7.6)", () => {
       text: null,
       final: true,
     });
+  });
+
+  it("the voice arrived but nothing was ever heard: the words show alone after 3 s and the key is free", () => {
+    const { v } = setup();
+    // the character speaks first (an arrival), before the page's sound could start
+    v.message({
+      type: "turn_started",
+      turnId: "t-arrival",
+      turnSeq: 9,
+      speaker: MELOS,
+      reason: "arrival",
+    });
+    v.message(transcript("t-arrival", "……間に合うたか。", true, MELOS, "live"));
+    v.message(complete("t-arrival"));
+    expect(v.state()).toBe("thinking");
+    tick(SILENT_MS);
+    expect(useVoice.getState().character).toMatchObject({
+      text: "……間に合うたか。",
+      final: true,
+    });
+    expect(v.state()).toBe("idle");
+  });
+
+  it("the chips of 6 s go when the words of a voice that can't be heard show", () => {
+    const { v, wire } = setup();
+    v.say("こんにちは");
+    const t = wire.last("text");
+    tick(NO_RESPONSE_MS - 1000);
+    v.binary(voiceFrame(t.turnSeq, 400));
+    v.message(transcript(t.turnId, "おはよう。", true, MELOS, "live"));
+    v.message(complete(t.turnId));
+    tick(SILENT_MS);
+    expect(useVoice.getState().character?.text).toBe("おはよう。");
+    expect(v.state()).toBe("idle");
   });
 
   it("a fallback line that comes after the voice has played out shows", () => {

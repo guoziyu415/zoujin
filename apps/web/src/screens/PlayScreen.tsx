@@ -4,7 +4,15 @@
 // socket; leaving closes both.
 import type { Api } from "@zoujin/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { flags } from "../app/flags";
 import {
   libraryQuery,
@@ -43,6 +51,24 @@ import { useVoiceState } from "../voice/useVoiceState";
 import { keepScenes } from "../sw/register";
 
 const WorldScreen = lazy(() => import("./WorldScreen"));
+
+// something in the 3D fell over (one of its chunks didn't come): the picture goes, the conversation stays
+class SceneGuard extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(e: unknown) {
+    console.error(e);
+    useUi.setState({ scene: "failed" });
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export default function PlayScreen({ pid }: { pid: string }) {
   const qc = useQueryClient();
@@ -137,6 +163,7 @@ export default function PlayScreen({ pid }: { pid: string }) {
   const covered = useStory((s) => selectCovered(s) || !!s.ending);
   // the ending's staging: only the 3D and its subtitles on screen (ux-design 11.1, v1.0.6)
   const staging = useStory((s) => !!s.ending);
+  const noScene = useUi((s) => s.scene === "failed");
 
   return (
     <div
@@ -147,9 +174,11 @@ export default function PlayScreen({ pid }: { pid: string }) {
     >
       <div className="world-3d" aria-hidden="true">
         {!flags.no3d && manifest.isSuccess && (
-          <Suspense fallback={null}>
-            <WorldScreen embedded packs={manifest.data?.scenes} />
-          </Suspense>
+          <SceneGuard>
+            <Suspense fallback={null}>
+              <WorldScreen embedded packs={manifest.data?.scenes} />
+            </Suspense>
+          </SceneGuard>
         )}
       </div>
       <div className="hud-top" inert={paused || covered} hidden={staging}>
@@ -167,6 +196,14 @@ export default function PlayScreen({ pid }: { pid: string }) {
           <div className="banner" role="alert">
             <span>本の情報を取得できませんでした。</span>
             <button onClick={() => void manifest.refetch()}>もう一度</button>
+          </div>
+        )}
+        {noScene && (
+          <div className="banner" role="alert">
+            <span>{copy["scene.failed"]}</span>
+            <button onClick={() => location.reload()}>
+              {copy["page.reload"]}
+            </button>
           </div>
         )}
         {failed && (
@@ -226,7 +263,7 @@ function Controls({ names }: { names: Record<string, string> }) {
         </>
       ) : (
         <>
-          {!(textOpen && focus) && <TalkKey />}
+          {!(textOpen && focus) && <TalkKey names={names} />}
           <SafetyHint where="landscape" />
           <TextInput primary={false} />
         </>
@@ -284,10 +321,17 @@ function useResume(): void {
       play.suspend();
     };
     const pageshow = (e: PageTransitionEvent) => e.persisted && back(true);
+    // a reload straight into the story: the page's first tap, whatever it is on, starts the sound (an AudioContext
+    // needs a gesture), so the first line isn't lost
+    const click = () => {
+      if (!audio.running) audio.unlock();
+    };
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", pagehide);
     window.addEventListener("pageshow", pageshow);
+    window.addEventListener("click", click, true);
     return () => {
+      window.removeEventListener("click", click, true);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", pagehide);
       window.removeEventListener("pageshow", pageshow);

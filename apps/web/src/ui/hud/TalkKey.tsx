@@ -2,6 +2,8 @@
 // press under 250 ms is a slip. Pointer events with capture (so the slide is seen), no text selection or callout
 // menu, touch-action none on the key only. Tap mode (settings) starts and ends with two taps. Space or Enter work
 // the same way from a keyboard. The ring follows the microphone's level, read each frame without React updates.
+// Standing by someone without being in a conversation, a press starts one with them (as in 「近くの人」), and held, what
+// is said goes to them at once.
 import {
   useEffect,
   useRef,
@@ -10,20 +12,23 @@ import {
 } from "react";
 import { levels } from "../../audio/engine";
 import { play } from "../../net/play";
+import { usePlayer } from "../../stores/player";
 import { useUi } from "../../stores/ui";
 import { useVoice } from "../../stores/voice";
 import { canPress } from "../../voice/state";
 import { voiceSettings } from "../../voice/settings";
 import { useVoiceState } from "../../voice/useVoiceState";
-import { copy } from "../copy";
+import { copy, fill } from "../copy";
 import { KEY_LINE, keyFontPx, phrases } from "./phrases";
 
 const SLIDE_PX = 60;
 
-export function TalkKey() {
+export function TalkKey({ names }: { names: Record<string, string> }) {
   const state = useVoiceState();
   const hold = useVoice((s) => s.hold);
   const connection = useUi((s) => s.connection);
+  const near = usePlayer((s) => s.nearCharacter);
+  const greet = state === "away" ? near : null;
   const ref = useRef<HTMLButtonElement>(null);
   const startY = useRef(0);
   const tap = voiceSettings.tap;
@@ -61,16 +66,18 @@ export function TalkKey() {
             ? copy["talk.reconnecting"]
             : ""
           : state === "away"
-            ? copy["talk.disabled"]
+            ? copy[greet ? "nearby.talk" : "talk.disabled"]
             : tap
               ? copy["talk.tap"]
               : copy["talk.hold"];
-  const enabled = canPress(state) || state === "listening";
+  const enabled = canPress(state) || state === "listening" || greet !== null;
   const parts = phrases(label, KEY_LINE);
 
   function down(e: PointerEvent<HTMLButtonElement>) {
     if (e.button !== 0) return;
     e.preventDefault();
+    if (greet) play.focus(greet);
+    if (greet && tap) return;
     if (tap) {
       if (useVoice.getState().hold) play.release();
       else play.press();
@@ -82,7 +89,7 @@ export function TalkKey() {
       // synthetic events
     }
     startY.current = e.clientY;
-    play.press();
+    play.press(!!greet);
   }
   function move(e: PointerEvent<HTMLButtonElement>) {
     if (!tap && useVoice.getState().hold)
@@ -95,8 +102,10 @@ export function TalkKey() {
     if (e.key !== " " && e.key !== "Enter") return;
     e.preventDefault();
     if (isDown && !e.repeat) {
+      if (greet) play.focus(greet);
+      if (greet && tap) return;
       if (tap && useVoice.getState().hold) play.release();
-      else play.press();
+      else play.press(!!greet);
     } else if (!isDown && !tap) play.release();
   }
 
@@ -108,7 +117,13 @@ export function TalkKey() {
       data-state={state}
       disabled={!enabled}
       aria-pressed={state === "listening"}
-      aria-label={label ? undefined : copy["talk.hold"]}
+      aria-label={
+        greet && names[greet]
+          ? fill(copy["nearby.talkTo"], { name: names[greet] })
+          : label
+            ? undefined
+            : copy["talk.hold"]
+      }
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

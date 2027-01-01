@@ -13,6 +13,7 @@ import {
   type Object3D,
 } from "three";
 import { useWorld } from "../../stores/world";
+import type { Seat } from "../cast/seat";
 import { makeMannequin } from "../mannequin";
 import { rig } from "../rig";
 import type { LoadedScene } from "../scene/loadScene";
@@ -53,14 +54,16 @@ const extra = (tone: number, x: number, z: number, yaw: number): Extra => {
 const angleTo = (from: number, to: number) =>
   Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-// a stand-in's pose: squat for sitting / kneeling, lean toward someone for the embrace, the face's height for the shot
+// a pose: seat for sitting (a real body bends, cast/seat.ts; a stand-in is squatted), lean toward someone for the
+// embrace, the face's height for the shot
 function pose(
   o: Object3D,
   name: string,
-  opts: { squat?: number; lean?: number; faceY?: number } = {},
+  opts: { squat?: number; seat?: Seat; lean?: number; faceY?: number } = {},
 ) {
   o.userData.pose = name;
-  o.scale.y = opts.squat ?? 1;
+  o.userData.seat = opts.seat ?? null;
+  o.scale.y = o.userData.real ? 1 : (opts.squat ?? 1);
   for (const c of o.children) c.position.z = opts.lean ?? 0;
   o.userData.faceY = opts.faceY ?? 1.56 * (opts.squat ?? 1);
 }
@@ -241,7 +244,7 @@ export default function CastleStage({ scene }: { scene: LoadedScene }) {
             ? "doubt"
             : hostagePose(t, { visitor, doubted: doubted !== null });
         friendSits = sitting(p);
-        pose(friend, p, friendSits ? { squat: 0.6 } : {});
+        pose(friend, p, friendSits ? { squat: 0.6, seat: "ground" } : {});
         if (p === "stand-west") friend.rotation.y = -Math.PI / 2; // the gate wall, the sun behind it
         friend.userData.wear = hostageWear(t);
         const g = spot("hostage-guard");
@@ -271,6 +274,8 @@ export default function CastleStage({ scene }: { scene: LoadedScene }) {
     if (king && chars[KING]?.spot === "king-throne")
       pose(king, rig.talking === KING ? "sit-talk" : "sit", {
         squat: 0.72,
+        seat: "throne",
+        lean: 0.17, // towards the edge of the seat, the shins clear of it
         faceY: 1.12,
       });
 

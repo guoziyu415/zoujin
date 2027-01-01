@@ -162,6 +162,60 @@ def test_workshop_has_separate_positions_for_every_individual_and_player() -> No
             assert hypot(left["pos"][0] - right["pos"][0], left["pos"][2] - right["pos"][2]) >= 1.2
 
 
+def test_nobody_changes_places_when_the_player_walks_to_another_place() -> None:
+    """The player walking from the square into the workshop used to hand everyone the next free spot, so the whole
+    square got up and walked while the player was on the way to one of them.
+
+    以前はプレイヤーが広場から工房に入ると全員が次の空いた立ち位置に割り当て直され、話しかけに行く途中で相手が
+    歩き出していた。
+    """
+    from zoujin_backend.narrator.roles import opener
+
+    lib = Library(REPO / "worlds", REPO / "assets/scenes", DEFAULT_WORLD)
+    book = lib.current
+    scene = lib.layouts["scene.syracuse-square"]
+    square, workshop = "place.syracuse-square", "place.stonemason-workshop"
+    cast = [c for c, x in book.characters.items() if not x.get("group")]
+    first = opener(book, "role.traveler")
+    assert first == "char.old-man"
+    people = [
+        ("char.selinuntius", workshop),
+        ("char.philostratus", workshop),
+        ("char.old-man", square),
+        ("char.young-man", square),
+    ]
+    seen = [
+        scene.character_spots(people, {scene.player_spot(p)}, cast, first)
+        for p in (square, workshop, "place.execution-ground")
+    ]
+    assert seen[0] == seen[1] == seen[2]
+    # Nor when someone comes or leaves / 誰かが来ても去っても同じ
+    spots = {scene.player_spot(square)}
+    more = scene.character_spots([("char.melos", square), *people], spots, cast, first)
+    fewer = scene.character_spots(people[2:], spots, cast, first)
+    assert {c: more[c] for c, _ in people} == seen[0]
+    assert fewer == {c: seen[0][c] for c, _ in people[2:]}
+    assert len(set(more.values())) == len(more)
+
+
+def test_who_speaks_first_stands_in_front_of_the_player() -> None:
+    """The traveler's first line comes from 老爺: he is in sight of the starting spot, not behind the player's back.
+
+    旅人に最初に話しかける老爺は、起点から見える所に立つ。プレイヤーの背後ではない。
+    """
+    from math import atan2, hypot, pi, remainder, tau
+
+    lib = Library(REPO / "worlds", REPO / "assets/scenes", DEFAULT_WORLD)
+    scene = lib.layouts["scene.syracuse-square"]
+    for place, who in (("place.syracuse-square", "char.old-man"), ("place.stonemason-workshop", "char.selinuntius")):
+        cast = [c for c, x in lib.current.characters.items() if not x.get("group")]
+        spot = scene.character_spots([(who, place)], {scene.player_spot(place)}, cast, who)[who]
+        x, z, yaw = scene.at[scene.player_spot(place)]
+        dx, dz = scene.at[spot][0] - x, scene.at[spot][1] - z
+        assert 2 <= hypot(dx, dz) <= 12
+        assert abs(remainder(atan2(dx, dz) - yaw, tau)) <= pi / 3
+
+
 def test_delivered_lines_call_the_player_anata() -> None:
     """In delivered event sentences the player is 「あなた」 (UX 10-10); characters whose names contain the role name
     are left alone; period only adds 「。」 when there is no sentence-final punctuation.

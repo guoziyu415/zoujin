@@ -357,6 +357,24 @@ def player_transition(
     )
 
 
+def with_companion(book: Book, state: SimState, landing: Landing) -> list[Json]:
+    """A destination timed by a beat (alignTo) at the landing place is walking there with the one the beat is about:
+    the character the player goes with arrives too. The beats passed on the way leave them elsewhere (the road to the
+    river: Melos was last in the next village, and the player stood at the river alone).
+
+    着地の場所で起きるビートに時刻を合わせた行き先（alignTo）は、そのビートの人物と一緒に歩いて行くこと：プレイヤーが
+    連れ立っている登場人物も着く。途中のビートはその人物を別の場所に残す（川への道：メロスは隣村にいたことになり、
+    プレイヤーはひとりで川に立っていた）。
+    """
+    beat = next((b for b in book.world["beats"] if b["id"] == landing.align_to), None)
+    who = state["vars"].get("var.player.companionOf")
+    if beat is None or not who or beat["place"] != landing.place or who not in beat["participants"]:
+        return []
+    if state["locations"].get(who) == landing.place:
+        return []
+    return [{"op": "relocate", "character": who, "place": landing.place}]
+
+
 def jump(
     w: Writer,
     landing: Landing,
@@ -394,6 +412,7 @@ def jump(
             effects=[
                 {"op": "set", "var": "var.act.current", "value": landing.to_act},
                 {"op": "set", "var": "var.player.location", "value": landing.place},
+                *with_companion(w.book, w.state, landing),
             ],
             check=PASSED_EXIT,
             turn_id=turn_id,

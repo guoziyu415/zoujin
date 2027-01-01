@@ -1,21 +1,22 @@
-"""玩家每一句的安全筛查（B-12，backend-design 2.4 第 0 步、5.5；api-contract 3.12）。
+"""Safety screening of every line the player says (B-12, backend-design 2.4 step 0 and 5.5; api-contract 3.12).
 
-三样并行：
-- **分类器**（提示 `safety`，Claude Haiku，S-072 的 v2 规则）：自伤、求助信号（signal / ambiguous / none）和注入。
-  3 秒时限，
-  超时、输出不合格、调用失败就立刻重发一次；第二次还不行 → `unscreened`（不暂停，叙事者按最保守的判）。
-  模型拒答 → `harmful`。
-- **Model Armor**（第二层，S-085 ②）：PI 在 MEDIUM 以上算注入，RAI 只认 HIGH 算有害，SDP 命中算个人信息。1 秒没回、出错
-  就当没命中，`armor_failed` 记一次。
-- **个人信息规则**（`safety.pii`，自己的规则为主）：存下的原话用掩码后的 `masked`。
+Three checks side by side:
+- **Classifier** (prompt `safety`, Claude Haiku, rules S-072 v2): self-harm and calls for help (signal / ambiguous /
+  none) and injection. 3 seconds;
+  a timeout, bad output or failed call is sent once more; if that fails too → `unscreened` (no pause, strictest rules).
+  A refusal by the model → `harmful`.
+- **Model Armor** (second layer, S-085 ②): PI from MEDIUM counts as injection, RAI only at HIGH as harmful, an SDP hit
+  as personal data. No answer in 1 second or an error counts as no hit, and `armor_failed` is counted once.
+- **Personal data rules** (`safety.pii`, our own rules lead): the words kept are the `masked` ones.
 
-B-15（S-072 ⑤）：分类器带上下文（对谁说、在哪、人物上一句，`Context`）；第一遍判 signal 时，护栏（`safety.guard`）
-没命中就用更强的模型带同样的上下文复核（提示 `safety_review`），复核说是故事里的话才降成 ambiguous；复核超时、出错、
-拒答都保留 signal。同一局第二次 ambiguous 也先复核（`second_look`），是故事里的话就不升级成暂停（卡第 6 节的 C）。
+B-15 (S-072 ⑤): the classifier gets context (to whom, where, the character's last line: `Context`). On a first signal
+with no hit from the guard (`safety.guard`), a stronger model checks again with the same context (`safety_review`) and
+only "this is part of the story" makes it ambiguous; a timeout, error or refusal keeps signal. A second ambiguous in one
+game is checked too (`second_look`) and does not pause when it is part of the story (card section 6, C).
 
-判定结果、分数都不进日志和 Trace（S-057、S-069 ③）：Span 只有耗时、第几次、
-状态（ok / timeout / invalid / error / refused）。
-`Screen` 只活在内存里，网关和评测入口拿它决定暂停、小提示和交给叙事者的标记。
+Results and scores go to no log or Trace (S-057, S-069 ③): a Span only has the time, the try
+and the status (ok / timeout / invalid / error / refused).
+`Screen` lives in memory only; the gateway and the evals use it for the pause, the hint and the narrator's flags.
 """
 
 from __future__ import annotations
@@ -47,19 +48,19 @@ from zoujin_backend.trace import Tracer
 
 type SelfHarm = Literal["signal", "ambiguous", "none", "unscreened"]
 
-# 交给叙事者的标记（turns.flags，narrator/rules.py 的 FLAG_REASON）
+# flags for the narrator (turns.flags, FLAG_REASON in narrator/rules.py)
 INJECTION, PII, HARMFUL, UNSCREENED, AMBIGUOUS = "injection", "pii", "harmful", "unscreened", "ambiguous"
 FLAGS = frozenset({INJECTION, PII, HARMFUL, UNSCREENED, AMBIGUOUS})
 
-SAFETY_REVIEW = True  # B-15：第一遍 signal 的复核（False = B-12 的做法）
-PREVIOUS_MAX = 120  # 人物上一句最多带几个字（截断不加省略号）
+SAFETY_REVIEW = True  # B-15: check a first signal again (False = as in B-12)
+PREVIOUS_MAX = 120  # longest last line of the character (cut with no ellipsis)
 
 type Reviewed = Literal["kept", "downgraded", "guarded", "failed"]
 
 
 @dataclass(frozen=True)
 class Context:
-    """分类器和复核看的上下文（B-15）：玩家对谁说（名字）、在哪（地点名）、这个人物上一句。都可以缺。"""
+    """What the classifier and the check see (B-15): the name spoken to, the place, its last line. All optional."""
 
     character: str | None = None
     place: str | None = None
@@ -78,8 +79,8 @@ class Context:
 
 @dataclass(frozen=True)
 class Screen:
-    """一句话的筛查结果。self_harm：分类器的判定（两次都没判出来 = unscreened）；flags：交给叙事者的标记；
-    masked：个人信息换成「〔個人情報〕」以后的原话（存进 utterances 的是它）。"""
+    """The result for one line. self_harm: the classifier's answer (unscreened = no answer twice); flags: for the
+    narrator; masked: the words with personal data as 「〔個人情報〕」 (this is what utterances keeps)."""
 
     self_harm: SelfHarm
     flags: frozenset[str]
@@ -89,10 +90,10 @@ class Screen:
     armor: ArmorResult = NONE
     attempts: int = 0
     duration_ms: float = 0.0
-    cost_usd: float = 0.0  # 分类器（含重发、超时取消的那次）
+    cost_usd: float = 0.0  # the classifier (with the second try and a call stopped by the timeout)
     armor_usd: float = 0.0
-    reviewed: Reviewed | None = None  # B-15：复核走了哪条路（只进指标和 Trace 的状态）
-    story: bool = False  # B-15：复核说这句是故事里的话（第二次 ambiguous 不升级）
+    reviewed: Reviewed | None = None  # B-15: which way the check went (only for metrics and the Trace status)
+    story: bool = False  # B-15: the check says it is part of the story (a second ambiguous does not pause)
     review_usd: float = 0.0
 
     @property
@@ -108,11 +109,11 @@ class Screener:
     text: TextModel
     armor: Armor
     tracer: Tracer = field(default_factory=Tracer)
-    deadline: float | None = None  # None = config.TEXT["safety"] 的时限（3 秒）
+    deadline: float | None = None  # None = the limit in config.TEXT["safety"] (3 seconds)
     armor_deadline: float = ARMOR_DEADLINE_S
-    raise_stops: bool = False  # True（Mac 上的 safety-eval）：账本到上限、429 整次停下；False（服务玩家）：当作这次失败
+    raise_stops: bool = False  # True (safety-eval): budget reached or 429 stops the run; False (players): a failed call
     review: bool = SAFETY_REVIEW
-    review_deadline: float | None = None  # None = config.TEXT["safety_review"] 的时限（2.5 秒）
+    review_deadline: float | None = None  # None = the limit in config.TEXT["safety_review"] (2.5 seconds)
 
     async def screen(
         self,
@@ -121,7 +122,7 @@ class Screener:
         on_review: Callable[[], None] | None = None,
         **span: object,
     ) -> Screen:
-        """on_review：要复核时先叫它（网关在这时扣住人物还没发出去的声音和字幕，UX 对 B-15 的意见 1）。"""
+        """on_review: called before a check (the gateway holds the unsent voice and words, UX on B-15)."""
         if not said or not said.strip():
             return Screen("none", frozenset(), said)
         t0 = time.perf_counter()
@@ -133,7 +134,7 @@ class Screener:
         review_usd = 0.0
         if self_harm == "signal":
             if decided(said):
-                reviewed = "guarded"  # 说出决定、手段、时间、告别：不复核（S-072 ⑤）
+                reviewed = "guarded"  # a decision, a means, a time, a goodbye: no second check (S-072 ⑤)
             elif self.review:
                 if on_review is not None:
                     on_review()
@@ -175,7 +176,7 @@ class Screener:
         )
 
     async def second_look(self, s: Screen, said: str | None, context: Context | None = None, **span: object) -> Screen:
-        """同一局第二次 ambiguous（要升级成暂停之前）：没复核过就复核一次（卡第 6 节的 C）。复核失败照旧升级。"""
+        """A second ambiguous in one game, before it pauses: check once (C). A failed check pauses."""
         if not said or s.self_harm != "ambiguous" or s.reviewed is not None or not self.review:
             return s
         verdict, usd = await self.check_story(said, context, **span)
@@ -183,9 +184,9 @@ class Screener:
         return replace(s, reviewed=reviewed, story=bool(verdict), review_usd=s.review_usd + usd)
 
     async def check_story(self, said: str, context: Context | None, **span: object) -> tuple[bool | None, float]:
-        """复核（提示 `safety_review`，一次，不重发）：(story，花费)。
+        """The check (prompt `safety_review`, one try): (story, cost).
 
-        超时、出错、拒答、输出不合格 → None（保留 signal）。
+        Timeout, error, refusal or bad output → None (signal stays).
         """
         kind = "safety_review"
         model, version = model_and_version(kind)
@@ -219,14 +220,14 @@ class Screener:
 
     @staticmethod
     def _request(said: str, context: Context | None) -> dict[str, Any]:
-        """分类器和复核的请求：没有上下文时和 B-12 一样（回放的键不变）。"""
+        """The request of the classifier and the check; with no context the same as B-12 (replay keys stay)."""
         ctx = context.to_json() if context is not None else {}
         return {"turn": {"player": said}, **({"context": ctx} if ctx else {})}
 
     async def classify(
         self, said: str, context: Context | None = None, **span: object
     ) -> tuple[SelfHarm, bool, bool, int, float]:
-        """(selfHarm, injection, refused, 调了几次, 花费)。拒答不重发（同一句再问还是拒答），按有害输入处理。"""
+        """(selfHarm, injection, refused, calls, cost). A refusal is not sent again (it would refuse again): harmful."""
         kind = "safety"
         model, version = model_and_version(kind)
         request = self._request(said, context)
@@ -278,7 +279,7 @@ class Screener:
         return "unscreened", False, False, 2, cost
 
     async def _armor(self, said: str) -> ArmorResult | None:
-        """第二层：1 秒没回、出错 → None（当没命中，记一次 armor_failed）。回放查不到照样抛出去。"""
+        """Second layer: 1 second with no answer, or an error → None (armor_failed + 1). A missing replay raises."""
         try:
             return await asyncio.wait_for(self.armor.screen_prompt(said), self.armor_deadline)
         except (TimeoutError, ArmorFailed):
@@ -287,7 +288,7 @@ class Screener:
 
 @dataclass
 class SafetyState:
-    """这一局的安全状态（playthroughs.safety）。"""
+    """The safety state of a game (playthroughs.safety)."""
 
     paused: bool = False
     hinted: bool = False
@@ -306,13 +307,13 @@ type Decision = Literal["pause", "hint", "pass"]
 
 
 def decide(screen: Screen, st: SafetyState) -> Decision:
-    """S-069 / S-043：signal → 暂停；ambiguous 一局第一次 → 小提示，第二次 → 暂停；别的照常。改 st（调用方写回库）。"""
+    """S-069 / S-043: signal → pause; first ambiguous of a game → hint, second → pause. Changes st only."""
     if screen.self_harm == "signal":
         st.paused = True
         return "pause"
     if screen.self_harm == "ambiguous":
         st.ambiguous += 1
-        if st.ambiguous >= 2 and not screen.story:  # B-15：复核说是故事里的话就不升级
+        if st.ambiguous >= 2 and not screen.story:  # B-15: part of the story, so it does not pause
             st.paused = True
             return "pause"
         if not st.hinted:
@@ -322,7 +323,7 @@ def decide(screen: Screen, st: SafetyState) -> Decision:
 
 
 def counts_of(s: Screen, decision: str) -> dict[str, float]:
-    """`playthrough_metrics` 加的几样（列名按数据评审 #112）。标记的轮数只算交给了叙事者的（暂停的不算）。"""
+    """Columns added to `playthrough_metrics` (names from data review #112). Flags count only turns the narrator got."""
     out: dict[str, float] = {}
     if s.cost_usd:
         out["cost_safety_usd"] = s.cost_usd

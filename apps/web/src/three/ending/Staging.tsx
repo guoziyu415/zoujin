@@ -10,16 +10,19 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   PointLight,
-  SphereGeometry,
   Vector3,
+  type Sprite,
 } from "three";
 import { useStory } from "../../stores/story";
 import { useWorld } from "../../stores/world";
 import { setStageBridge, type StageBridge } from "../../ui/ending/stage/bridge";
 import { castName } from "../cast/cast";
 import type { CastBody } from "../cast/CastBody";
+import { flicker } from "../castle/hall";
+import { flameSprite, flameTexture } from "../flame";
 import { makeMannequin } from "../mannequin";
 import { reducedMotion } from "../motion";
 import { useQuality } from "../quality/quality";
@@ -48,7 +51,7 @@ import type { CastId } from "../crowd/Crowd";
 const TURN = 5; // rad/s
 const CARD = { w: 1080, h: 640 }; // the ending card's picture (S-055)
 const CAPTURE_TIMEOUT_MS = 3000;
-// torches lit at shot 5 (火把点起来): around the platform and at the crowd's edges, as marks
+// torches lit at shot 5: around the platform and at the crowd's edges, as marks
 const TORCHES: Mark[] = [
   [-1.6, 2.0, 2.3],
   [-1.6, -2.0, 2.3],
@@ -56,6 +59,7 @@ const TORCHES: Mark[] = [
   [3.8, -3.9, 2.2],
 ];
 const TORCH_CANDELA = 12;
+const FLAME = { w: 0.3, h: 0.5 }; // metres
 const POST_TOP: Mark = [-0.6, 0, 6.0]; // the rope runs from the post's top down to the one hoisted
 
 type Actor = {
@@ -115,7 +119,7 @@ export default function Staging({ scene }: { scene: LoadedScene }) {
         n: number;
         done: (b: ImageBitmap | null) => void;
       }[],
-      torches: [] as { light: PointLight; flame: Mesh }[],
+      torches: [] as { light: PointLight; flame: Sprite; pole: Mesh }[],
       rope: null as Mesh | null,
       ropeOn: false,
       crowd: null as Promise<CrowdVerbs | null> | null,
@@ -185,17 +189,24 @@ export default function Staging({ scene }: { scene: LoadedScene }) {
     }
 
     // the torches are there from the start, dark, so lighting them doesn't recompile the scene's shaders
-    const flameGeo = new SphereGeometry(0.09, 10, 8);
-    const flameMat = new MeshBasicMaterial({ color: 0xffb060 });
+    const flameMap = flameTexture();
+    const wood = new MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.9 });
     for (const m of TORCHES) {
       const [x, y, z] = toWorld(frame, m);
       const light = new PointLight(0xff9a4a, 0, 12, 2);
       light.position.set(x, y + 0.15, z);
-      const flame = new Mesh(flameGeo, flameMat);
-      flame.position.set(x, y, z);
+      const flame = flameSprite(flameMap);
+      flame.position.set(x, y + FLAME.h * 0.4, z);
+      flame.scale.set(FLAME.w, FLAME.h, 1);
       flame.visible = false;
-      group.add(light, flame);
-      stage.torches.push({ light, flame });
+      const [, ground] = toWorld(frame, [m[0], m[1], 0]);
+      const pole = new Mesh(
+        new CylinderGeometry(0.035, 0.022, y - ground, 6),
+        wood,
+      );
+      pole.position.set(x, (y + ground) / 2, z);
+      group.add(light, flame, pole);
+      stage.torches.push({ light, flame, pole });
     }
     const rope = new Mesh(
       new CylinderGeometry(0.012, 0.012, 1, 5),
@@ -319,6 +330,14 @@ export default function Staging({ scene }: { scene: LoadedScene }) {
       three.remove(group);
       for (const a of stage.actors.values()) a.body?.dispose();
       stage.actors.clear();
+      for (const t of stage.torches) {
+        t.flame.material.dispose();
+        t.pole.geometry.dispose();
+      }
+      wood.dispose();
+      rope.geometry.dispose();
+      rope.material.dispose();
+      flameMap.dispose();
       stage.torches = [];
       for (const c of stage.captures) c.done(null);
       stage.captures = [];
@@ -412,6 +431,13 @@ export default function Staging({ scene }: { scene: LoadedScene }) {
       a.obj.rotation.y = a.yaw;
     }
 
+    for (const [i, t] of stage.torches.entries()) {
+      if (!t.flame.visible) continue;
+      const w = flicker(stage.t * 1.8, i + 1);
+      t.light.intensity = TORCH_CANDELA * w;
+      t.flame.scale.set(FLAME.w * (2 - w), FLAME.h * w * w, 1);
+    }
+
     // the rope from the post's top to the hoisted one's raised hands
     const host = stage.actors.get("hostage");
     if (stage.rope) {
@@ -481,6 +507,7 @@ type CrowdVerbs = {
   wave: (c: Extract<Cue, { k: "wave" }>) => void;
   cheer: (c: Extract<Cue, { k: "cheer" }>) => void;
   settle: () => void;
+  cloak: (c: Extract<Cue, { k: "cloak" }>) => void;
 };
 
 async function crowdVerbs(
@@ -489,6 +516,7 @@ async function crowdVerbs(
     wave: (from: [number, number], speed?: number) => void;
     cheer: (seconds?: number) => void;
     settle: () => void;
+    cloak: (on: boolean) => void;
   }>,
   f: Frame,
 ): Promise<CrowdVerbs> {
@@ -502,6 +530,7 @@ async function crowdVerbs(
     wave: (q) => c.wave(xz(q.from)),
     cheer: (q) => c.cheer(q.seconds),
     settle: () => c.settle(),
+    cloak: (q) => c.cloak(q.on),
   };
 }
 

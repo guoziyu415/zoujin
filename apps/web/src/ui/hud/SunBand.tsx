@@ -16,6 +16,18 @@ export function delta(min: number): string {
   );
 }
 
+// how long an action took, the same way: 1080 → 約18時間経過
+export function elapsed(min: number): string {
+  if (min < 60) return fill(copy["action.elapsed"], { n: min });
+  const halves = Math.floor((min + 15) / 30);
+  return fill(
+    halves % 2
+      ? copy["action.elapsed.hoursHalf"]
+      : copy["action.elapsed.hours"],
+    { n: Math.floor(halves / 2) },
+  );
+}
+
 export function SunBand() {
   const clock = useWorld((s) => s.world?.clock);
   const byCommit = useWorld((s) => s.byCommit);

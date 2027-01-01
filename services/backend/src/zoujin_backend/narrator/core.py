@@ -94,7 +94,7 @@ from zoujin_backend.db.tables import events as events_t
 from zoujin_backend.ids import IdGen
 from zoujin_backend.models.armor import Armor
 from zoujin_backend.models.text import ReplayMissing, Stop, TextModel
-from zoujin_backend.narrator import acts, advance, confirm, ending, memory
+from zoujin_backend.narrator import acts, advance, confirm, ending, memory, roles
 from zoujin_backend.narrator.pipeline import Counts, Extracted, Pipeline, Spend, TurnInput, Verified
 from zoujin_backend.narrator.rules import Checked
 from zoujin_backend.narrator.writer import Writer
@@ -601,7 +601,7 @@ class Narrator:
                     origin="act",
                     place=w.player_place,
                     summary=f"{act['title']}、物語が始まった",
-                    effects=[],
+                    effects=roles.start_effects(book, w.state),
                     check=PASSED,
                 )
             )

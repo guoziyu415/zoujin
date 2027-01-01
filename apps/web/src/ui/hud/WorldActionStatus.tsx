@@ -1,6 +1,7 @@
 import { openOverlay } from "../../stores/story";
 import { useUi } from "../../stores/ui";
-import { copy, fill } from "../copy";
+import { copy } from "../copy";
+import { elapsed } from "./SunBand";
 import { useState } from "react";
 
 // Retained feedback uses the actual action_result. No successful outcome is guessed from a click.
@@ -21,7 +22,7 @@ export function WorldActionStatus() {
           {action.label} — {copy[`action.status.${action.status}`]}
         </span>
         {action.minutes !== undefined && (
-          <span> · {fill(copy["action.elapsed"], { n: action.minutes })}</span>
+          <span> · {elapsed(action.minutes)}</span>
         )}
       </summary>
       {action.narration && <p>{action.narration}</p>}

@@ -33,6 +33,7 @@ export const NEAR = [0.45, 0.75]; // m
 const common = /* glsl */ `
 uniform highp sampler2D uBones;
 uniform float uTime;
+uniform float uCloak;
 uniform vec4 uHead;
 uniform vec4 uCap;
 attribute float aPart;
@@ -121,6 +122,7 @@ float crowdCloth(vec3 q) {
 export type CrowdUniforms = {
   uBones: { value: DataTexture };
   uTime: { value: number };
+  uCloak: { value: number }; // 1: the maiden's bundle shows the scarlet cloak, 0: still under her robe's cloth
   uHead: { value: Vector4 }; // the head joint at rest (x, y, z) and the head bone's index
   uCap: { value: Vector4 }; // the outer piece's centre x, its lowest y, centre z, its height (the cap's, for the helmet)
 };
@@ -132,6 +134,7 @@ function patch(
 ): void {
   sh.uniforms.uBones = u.uBones;
   sh.uniforms.uTime = u.uTime;
+  sh.uniforms.uCloak = u.uCloak;
   sh.uniforms.uHead = u.uHead;
   sh.uniforms.uCap = u.uCap;
   sh.vertexShader = sh.vertexShader.replace(
@@ -153,7 +156,7 @@ function patch(
     )
     .replace(
       "#include <beginnormal_vertex>",
-      "mat4 crowdM = crowdSkin();\nvec3 objectNormal = crowdTurn( normalize( mat3( crowdM ) * normal ) );\nvNear = distance( cameraPosition.xz, ( modelMatrix * vec4( iPlace.xyz, 1.0 ) ).xz );\nvCloth = vec4( position + vec3( iPlace.x * 3.1, 0.0, iPlace.z * 2.7 ), ( aPart > 0.5 && aPart < 2.5 ) || aPart > 7.5 ? 1.0 : 0.0 );\nvTint = aPart < 0.5 ? iSkin : aPart < 1.5 ? iCloth : aPart < 2.5 ? iCloth2 : aPart < 3.5 ? iHair : aPart < 4.5 ? iSkin * 0.5 : aPart < 5.5 ? mix( iSkin, iHair, iFace.x ) : aPart < 6.5 ? vec3( 0.16, 0.1, 0.06 ) : aPart < 7.5 ? vec3( 0.05, 0.05, 0.05 ) : iCloth * 0.85;",
+      "mat4 crowdM = crowdSkin();\nvec3 objectNormal = crowdTurn( normalize( mat3( crowdM ) * normal ) );\nvNear = distance( cameraPosition.xz, ( modelMatrix * vec4( iPlace.xyz, 1.0 ) ).xz );\nvCloth = vec4( position + vec3( iPlace.x * 3.1, 0.0, iPlace.z * 2.7 ), ( aPart > 0.5 && aPart < 2.5 ) || aPart > 7.5 ? 1.0 : 0.0 );\nvTint = aPart < 0.5 ? iSkin : aPart < 1.5 ? iCloth : aPart < 2.5 ? iCloth2 : aPart < 3.5 ? iHair : aPart < 4.5 ? iSkin * 0.5 : aPart < 5.5 ? mix( iSkin, iHair, iFace.x ) : aPart < 6.5 ? vec3( 0.16, 0.1, 0.06 ) : aPart < 7.5 ? vec3( 0.05, 0.05, 0.05 ) : mix( iCloth * 0.85, vec3( 0.27, 0.02, 0.012 ), uCloak );",
     )
     .replace(
       "#include <begin_vertex>",

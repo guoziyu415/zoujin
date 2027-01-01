@@ -158,10 +158,11 @@ from zoujin_backend.gateway.safety import PAUSED_REFUSED, Guard
 from zoujin_backend.gateway.voice import Voices
 from zoujin_backend.models.armor import cost_usd
 from zoujin_backend.models.live import LiveLost, LiveSession, Recent, Transcriber
+from zoujin_backend.models.text import narrate_line
 from zoujin_backend.narrator import confirm
 from zoujin_backend.narrator.acts import PLAN_TRIES
 from zoujin_backend.narrator.pipeline import Spend, TurnInput
-from zoujin_backend.narrator.plans import INVALID_REQUEST, NOT_HEARD, REFUSAL_FALLBACK, narrate_fallback
+from zoujin_backend.narrator.plans import INVALID_REQUEST, NOT_HEARD, REFUSAL_FALLBACK
 from zoujin_backend.origin import origin_allowed
 from zoujin_backend.projection import open_affordances, pending
 from zoujin_backend.safety import Screen
@@ -576,7 +577,7 @@ class Conn:
                     "status": "refused",
                     "eventIds": [],
                     "minutes": 0,
-                    "narration": narrate_fallback("refused"),
+                    "narration": narrate_line({}, "refused"),
                 }
             )
         # The answer failed all three times: the draft is still open, and the narrator writes the timeout task once it

@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 import json
+import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
@@ -42,6 +44,9 @@ class Scene:
     # Spots with `auto: false`: only assigned explicitly by beats and ending set pieces; auto-assignment skips them.
     # `auto: false` の立ち位置：ビートやエンディングの演出が明示的に指定するときだけ使い、自動割り当てでは飛ばす。
     manual: frozenset[str] = frozenset()
+    # spot → (x, z, yaw) in the layout; the direction a spot faces is (sin yaw, cos yaw).
+    # 立ち位置 → レイアウト上の (x, z, yaw)。向いている方向は (sin yaw, cos yaw)。
+    at: dict[str, tuple[float, float, float]] = field(default_factory=dict)
 
     @classmethod
     def read(cls, path: Path) -> Scene:
@@ -54,6 +59,11 @@ class Scene:
             exits=tuple({"place": e["place"], "spot": e["spot"]} for e in d.get("exits", [])),
             start_spots=dict(d.get("startSpots", {})),
             manual=frozenset(k for k, v in d.get("spots", {}).items() if v.get("auto") is False),
+            at={
+                k: (float(v["pos"][0]), float(v["pos"][2]), float(v.get("yaw", 0)))
+                for k, v in d.get("spots", {}).items()
+                if "pos" in v
+            },
         )
 
     def auto_spots(self, place: str) -> list[str]:
@@ -68,21 +78,83 @@ class Scene:
             return self.start_spots[place]
         return next(iter(self.auto_spots(place)), _slug(place))
 
-    def character_spots(self, people: list[tuple[str, str]], taken: set[str] | None = None) -> dict[str, str]:
-        """Characters take, in order, the free spots of their place (those in `auto_spots` not in taken). taken holds
+    def ahead(self, place: str) -> str | None:
+        """The closest automatic spot in front of someone standing on this place's starting spot (2-12 m away, at most
+        60 degrees to the side): where a person they meet first is in sight. None when there is none.
+
+        この場所の起点に立つ人の正面にある、いちばん近い自動の立ち位置（2〜12 m、左右 60 度以内）：最初に会う人物が
+        目に入る位置。なければ None。
+        """
+        start = self.at.get(self.player_spot(place))
+        if start is None:
+            return None
+        x, z, yaw = start
+        best: tuple[float, str] | None = None
+        for s in self.auto_spots(place):
+            if s not in self.at:
+                continue
+            dx, dz = self.at[s][0] - x, self.at[s][1] - z
+            d = math.hypot(dx, dz)
+            side = abs(math.remainder(math.atan2(dx, dz) - yaw, math.tau))
+            if 2 <= d <= 12 and side <= math.pi / 3:
+                cost = d * (1 + side / (math.pi / 3))
+                if best is None or cost < best[0]:
+                    best = (cost, s)
+        return best[1] if best else None
+
+    def homes(self, place: str, cast: Sequence[str], first: str | None = None) -> dict[str, str]:
+        """Each character's own spot in a place with room for the whole cast: it depends on nothing that happens in the
+        game, so nobody changes places because the player or someone else came or left. The place's starting spot
+        stays free for the player. first (who speaks to the player first) stands in front of it. Empty when the place
+        has too few spots.
+
+        全員分の立ち位置がある場所での、登場人物ごとの決まった立ち位置。ゲーム中の出来事に左右されないので、
+        プレイヤーやほかの人物の出入りで誰も動かない。起点はプレイヤーのために空けておく。first（最初にプレイヤーに
+        話しかける人物）は起点の正面に立つ。立ち位置が足りない場所では空。
+        """
+        start = self.player_spot(place)
+        free = [s for s in self.auto_spots(place) if s != start]
+        if len(free) < len(cast):
+            return {}
+        out: dict[str, str] = {}
+        ahead = self.ahead(place) if first in cast else None
+        if first is not None and ahead is not None:
+            out[first] = ahead
+            free.remove(ahead)
+        out.update(zip((c for c in cast if c not in out), free, strict=False))
+        return out
+
+    def character_spots(
+        self,
+        people: list[tuple[str, str]],
+        taken: set[str] | None = None,
+        cast: Sequence[str] = (),
+        first: str | None = None,
+    ) -> dict[str, str]:
+        """Characters take their own spot (`homes`, when cast is given); where there is none or it is taken, in order,
+        the free spots of their place (those in `auto_spots` not in taken), the place's starting spot last. taken holds
         the player's spot, so characters don't stand on the player; when spots run out they overlap with other
         characters on the first spot, and overlap with the player only when the player's spot is the place's only one.
 
-        登場人物は順に自分の場所の空いている立ち位置（`auto_spots` のうち taken 以外）を取る。taken には
+        登場人物は自分の決まった立ち位置（cast を渡したときの `homes`）を取る。それがない、または埋まっているときは、
+        順に自分の場所の空いている立ち位置（`auto_spots` のうち taken 以外）を取り、起点は最後にする。taken には
         プレイヤーの立ち位置を渡し、登場人物がプレイヤーに重ならないようにする。足りなければ最初の立ち位置で
         ほかの登場人物と重なり、その場所にプレイヤーの立ち位置しかないときだけプレイヤーと重なる。
         """
         player = set(taken or ())
         taken = set(player)
         out: dict[str, str] = {}
+        homes = {place: self.homes(place, cast, first) if cast else {} for place in {p for _, p in people}}
         for who, place in people:
+            home = homes[place].get(who)
+            if home is not None and home not in taken:
+                taken.add(home)
+                out[who] = home
+        for who, place in people:
+            if who in out:
+                continue
             usable = self.auto_spots(place)
-            free = [s for s in usable if s not in taken]
+            free = sorted((s for s in usable if s not in taken), key=self.player_spot(place).__eq__)
             spot = free[0] if free else next((s for s in usable if s not in player), next(iter(usable), _slug(place)))
             taken.add(spot)
             out[who] = spot
