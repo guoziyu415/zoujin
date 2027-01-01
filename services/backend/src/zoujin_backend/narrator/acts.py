@@ -368,7 +368,7 @@ def with_companion(book: Book, state: SimState, landing: Landing) -> list[Json]:
     """
     beat = next((b for b in book.world["beats"] if b["id"] == landing.align_to), None)
     who = state["vars"].get("var.player.companionOf")
-    if beat is None or beat["place"] != landing.place or who not in beat["participants"]:
+    if beat is None or not who or beat["place"] != landing.place or who not in beat["participants"]:
         return []
     if state["locations"].get(who) == landing.place:
         return []
