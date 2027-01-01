@@ -325,6 +325,12 @@ function Result({
           {l}
         </p>
       ))}
+      {/* what 「そうする」 would do: the narrator's words may not name it */}
+      {phase.alternative && (
+        <p className="ae-narr" data-testid="ae-alternative">
+          {fill(copy["actEnd.propose.alt"], { label: phase.alternative.label })}
+        </p>
+      )}
       {!phase.accepted && (
         <div className="ae-two">
           {phase.alternative && (

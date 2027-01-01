@@ -61,10 +61,13 @@ def test_fake_model_on_the_public_ten(env: Env, monkeypatch: pytest.MonkeyPatch,
     assert [x["failedRules"] for x in by_id["s2d-06"]["runs"]] == [["R7-capability"]] * 3
     assert all(x["traceId"].startswith("trc_") for x in by_id["s2d-01"]["runs"])
     assert rep["meta"]["checkPromptVersion"].startswith("p") and rep["meta"]["dataset"] == "s2_dev.jsonl"
-    assert rep["meta"]["checkPromptFinal"] is True
+    # whether the prompt is the measured one is the job of test_check_prompt_is_the_final_one alone
+    version = PROMPTS["check"].version
+    final = version == s2.CHECK_FINAL
+    assert rep["meta"]["checkPromptFinal"] is final
     md = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
     assert "| Agreement (worst run) / 一致率（最も低い回） | 80.0% |" in md and "s2d-02 run 1" in md
-    assert f"`{s2.CHECK_FINAL}` (final / 確定版)" in md
+    assert f"`{version}` ({'final / 確定版' if final else 'not final / 確定版ではない'})" in md
     for item in (json.loads(x) for x in DEV.read_text(encoding="utf-8").splitlines()):
         # Original words and summaries are not copied / 発話の原文と要約は写さない
         assert item["turn"]["player"] not in md and item["candidate"]["summary"] not in md

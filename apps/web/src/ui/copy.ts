@@ -80,7 +80,7 @@ export const copy = {
   "action.timeGuide":
     "物語の時間は、会話・行動・場所の移動で進みます。同じ場面を歩いたり、現実の時間を待ったりするだけでは進みません。",
   "action.waitNote":
-    "この場所で次の出来事が起きるまで待ちます。何も起きなければ、この幕の区切りまで時間が進みます。今できる手助けの機会を逃すこともあります。",
+    "この近くで次の出来事が起きるまで待ちます。何も起きなければ、この幕の区切りまで時間が進みます。今できる手助けの機会を逃すこともあります。",
   "action.status.pending": "行動を確かめています",
   "action.status.done": "行動しました",
   "action.status.partial": "一部だけできました",
@@ -119,7 +119,6 @@ export const copy = {
   "retract.tooLate": "……もう伝わってしまった。",
   "sub.me": "あなた",
   "sub.fromChip": "候補から",
-  "sub.source": "原作のことば",
   "sub.transcribed": "書き起こし",
   "sub.pending": "……",
   "sub.failed": "（字幕を出せませんでした）",
@@ -150,6 +149,11 @@ export const copy = {
     "通信が切れました。ここまでの物語は保存されています。つながったら、同じ場面から続きます。",
   "net.retry": "もう一度つなぐ",
   "net.failed": "通信できませんでした。",
+  "page.failed":
+    "ページをひらけませんでした。ここまでの物語は保存されています。",
+  "page.reload": "もう一度ひらく",
+  "scene.failed":
+    "場面の絵を読み込めませんでした。会話はこのまま続けられます。",
   "tab.taken": "別の画面でこの物語が開かれました",
   "tab.takeBack": "この画面で続ける",
   "resume.tap": "タップして続ける",
@@ -180,6 +184,7 @@ export const copy = {
   "actEnd.propose.thinking": "考えをめぐらせている……",
   "actEnd.propose.notHeard":
     "声が届かなかったようです。もう一度、聞かせてください。",
+  "actEnd.propose.alt": "かわりに――「{label}」",
   "actEnd.propose.alt.yes": "そうする",
   "actEnd.propose.alt.no": "ほかの道を選ぶ",
   "actEnd.propose.giveUp": "夜が更けていく。どこへ行くか、決めねばならない。",

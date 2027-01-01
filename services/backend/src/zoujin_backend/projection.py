@@ -35,9 +35,21 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from zoujin_worldsim import SimState, activity, apply, arrival_delta, flat, initial_state, knows, sees, world_state
+from zoujin_worldsim import (
+    SimState,
+    activity,
+    apply,
+    arrival_delta,
+    flat,
+    initial_state,
+    knows,
+    sees,
+    travel_minutes,
+    world_state,
+)
 
 from zoujin_backend.db.store import Run
+from zoujin_backend.narrator.roles import opener
 from zoujin_backend.world import Book
 
 Json = Any
@@ -394,11 +406,11 @@ def snapshot(
     away = {c for c, a in doing.items() if a == "absent"}
     me = player_spot(book, state, run)
     # Contract 3.1's standing rules: group characters take no spot; one whose relocate names a spot stands there (the
-    # place must have that spot in the layout); everyone else takes free spots in layout order, with the player's spot
-    # and named spots counted as taken.
+    # place must have that spot in the layout); everyone else has a spot of their own (`Scene.homes`), or takes free
+    # spots in layout order where the place has too few, with the player's spot and named spots counted as taken.
     # 契約 3.1 の立ち位置の規則：group の登場人物は立ち位置を取らない。relocate に spot があればそこに立つ
-    # （レイアウトのその場所にその立ち位置が必要）。残りはレイアウト順に空いた立ち位置に立ち、
-    # プレイヤーと指定済みの立ち位置は埋まっているとみなす。
+    # （レイアウトのその場所にその立ち位置が必要）。残りは自分の決まった立ち位置（`Scene.homes`）に立ち、立ち位置が
+    # 足りない場所ではレイアウト順に空いたところに立つ。プレイヤーと指定済みの立ち位置は埋まっているとみなす。
     group = {c for c, _ in present if book.characters[c].get("group")}
     named = state.get("spots", {})
     fixed = {
@@ -411,7 +423,8 @@ def snapshot(
     # 見える者の立ち位置を奪わせない。
     order = [x for x in rest if x[0] not in away] + [x for x in rest if x[0] in away]
     if scene:
-        spots = {**scene.character_spots(order, {me, *fixed.values()}), **fixed}
+        cast = [c for c in book.characters if not book.characters[c].get("group")]
+        spots = {**scene.character_spots(order, {me, *fixed.values()}, cast, opener(book, role_id)), **fixed}
     else:
         spots = {c: p.removeprefix("place.") for c, p in order}
     characters = []
@@ -495,10 +508,12 @@ def snapshot(
 
 
 def _travel(book: Book, a: str, b: str) -> int:
-    for adj in book.places.get(a, {}).get("adjacent", []):
-        if adj["place"] == b:
-            return int(adj.get("travelMinutes", 0))
-    return 0
+    """Minutes on foot by the shortest way, not only between neighbours (from the workshop the castle used to say
+    0 minutes).
+
+    最短の道を歩いた分数。隣どうしだけではない（以前は工房から王城までが 0 分と出ていた）。
+    """
+    return travel_minutes(book.world, a, b) or 0
 
 
 # —— patch ——

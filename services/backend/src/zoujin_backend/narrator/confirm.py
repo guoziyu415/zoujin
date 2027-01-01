@@ -38,8 +38,9 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 from zoujin_backend.db import store
 from zoujin_backend.db.tables import drafts, playthrough_metrics, utterances
+from zoujin_backend.models.text import narrate_line
 from zoujin_backend.narrator.pipeline import Spend, TurnInput, irreversible
-from zoujin_backend.narrator.plans import clean, narrate_fallback
+from zoujin_backend.narrator.plans import clean
 from zoujin_backend.narrator.rules import Checked
 from zoujin_backend.narrator.view import state_view
 from zoujin_backend.narrator.writer import Writer
@@ -291,8 +292,8 @@ async def narrate_rejected(
     try:
         r = await n.pipeline.call("narrate", request, spend, span={**span, "status": "refused"})
     except CallFailed:
-        return narrate_fallback("refused")
-    return clean(str(r.output["text"]), "", frozenset(), limit=60) or narrate_fallback("refused")
+        return narrate_line({}, "refused")
+    return clean(str(r.output["text"]), "", frozenset(), limit=60) or narrate_line({}, "refused")
 
 
 @dataclass

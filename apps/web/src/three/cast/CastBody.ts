@@ -7,6 +7,7 @@ import {
   AnimationMixer,
   Group,
   Mesh,
+  Vector3,
   type AnimationAction,
   type AnimationClip,
   type Object3D,
@@ -29,6 +30,7 @@ import {
   seedOf,
   type CastFile,
 } from "./cast";
+import { sit, type Seat } from "./seat";
 
 let loader: GLTFLoader | null = null;
 const cache = new Map<string, Promise<GLTF>>();
@@ -82,7 +84,11 @@ type Version = {
   mixer: AnimationMixer;
   actions: Record<string, AnimationAction>;
   morphs: Mesh[];
+  head: Object3D | undefined;
 };
+
+const FACE_UP = 0.1; // the face's middle above the head bone, metres
+const at = new Vector3();
 
 export class CastBody {
   private walk: Version | null = null;
@@ -90,6 +96,8 @@ export class CastBody {
   private clips: AnimationClip[] | null = null;
   private talkWanted = false;
   private t = 0;
+  private seat: Seat | null = null;
+  private down: number | null = null; // 0 standing .. 1 sitting
   private seed: number;
 
   /** group: the person's container, which holds the stand-in until the realistic body arrives. */
@@ -115,6 +123,7 @@ export class CastBody {
       this.walk = this.version(walk);
       this.group.remove(this.stand);
       this.group.add(this.walk.root);
+      this.group.userData.real = true;
       if (this.talkWanted) void this.loadTalk();
     } catch {
       // no pack for this character (not built, offline): the stand-in stays
@@ -133,7 +142,13 @@ export class CastBody {
       a.play();
       actions[c.name] = a;
     }
-    return { root, mixer, actions, morphs };
+    return {
+      root,
+      mixer,
+      actions,
+      morphs,
+      head: root.getObjectByName("head"),
+    };
   }
 
   private async loadTalk(): Promise<void> {
@@ -190,6 +205,8 @@ export class CastBody {
         .setEffectiveTimeScale(clipRate("run", Math.max(speed, 2), stride));
     if (a.sprint) a.sprint.setEffectiveWeight(0);
     v.mixer.update(dt);
+    this.sitDown(v.root, dt);
+    if (this.talkWanted && v.head) this.face(v.head, dt);
     if (!v.morphs.length) return;
     const mouth = voice > 0 ? mouthWeights(voice, this.t) : null;
     const blink = blinkAt(this.t, this.seed);
@@ -205,6 +222,31 @@ export class CastBody {
       set("eyeBlinkLeft", blink);
       set("eyeBlinkRight", blink);
     }
+  }
+
+  // the scene says who sits or kneels (group.userData.seat: castle/CastleStage.tsx, Player.tsx)
+  private sitDown(root: Object3D, dt: number): void {
+    const seat = this.group.userData.seat as Seat | null | undefined;
+    if (seat) this.seat = seat;
+    // already down when they come into sight; up and down in about half a second afterwards
+    this.down =
+      this.down === null
+        ? seat
+          ? 1
+          : 0
+        : Math.min(1, Math.max(0, this.down + (seat ? dt : -dt) * 2));
+    if (this.seat && this.down > 0) sit(this.group, root, this.seat, this.down);
+    else root.position.y = 0;
+  }
+
+  // where the face is, for the conversation's shot (CameraRig.tsx): the old man stoops, his is a head lower and further
+  // forward than the others'. Eased, so the camera doesn't sway with the breathing
+  private face(head: Object3D, dt: number): void {
+    head.getWorldPosition(at).sub(this.group.position);
+    at.y += FACE_UP;
+    const face = this.group.userData.face as Vector3 | undefined;
+    if (face) face.lerp(at, 1 - Math.exp(-dt * 2));
+    else this.group.userData.face = at.clone();
   }
 
   dispose(): void {

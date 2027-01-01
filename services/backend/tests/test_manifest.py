@@ -254,6 +254,27 @@ def test_an_index_json_pack_versions_everything_it_reaches(tmp_path: Path) -> No
     assert scene_packs(root, ["scene.syracuse-square"])["scene.syracuse-square"].version == square
 
 
+def test_a_scene_json_pack_serves_its_shared_and_light_packs(tmp_path: Path) -> None:
+    """The village is its own pack (`scene.json`) and takes textures from road-common and its light from sub-packs. They
+    got 404, and the whole act stayed black.
+
+    村は自分がパック（`scene.json`）で、テクスチャを road-common から、光をサブパックから取る。それらが 404 になり、
+    その幕はずっと黒い画面だった。
+    """
+    root = packs(tmp_path)
+    for name in ("village", "village-light-night", "road-common"):
+        (root / name / "tex").mkdir(parents=True, exist_ok=True)
+        (root / name / "tex" / "a.ktx2").write_bytes(name.encode())
+    doc = {
+        "files": [{"path": "tex/a.ktx2", "shared": "road-common"}],
+        "sharedPacks": ["road-common"],
+        "subPacks": [{"pack": "village-light-night", "manifest": "../village-light-night/pack.json"}],
+    }
+    (root / "village" / "scene.json").write_text(json.dumps(doc), encoding="utf-8")
+    village = scene_packs(root, ["scene.village"])["scene.village"]
+    assert village.dirs == ("village", "road-common", "village-light-night")
+
+
 @pytest.mark.parametrize(
     ("shared", "manifest"),
     [(["road-gone"], "../road-river-calm/scene.json"), ([], "../../elsewhere/scene.json"), ([], "../x/scene.json")],

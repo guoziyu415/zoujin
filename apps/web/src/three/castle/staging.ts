@@ -133,6 +133,6 @@ export function talkShot(
       ? { back: 1.2, camY: 1.4, fov: 25 }
       : { back: 1.2, camY: 1.4 };
   if (who === FRIEND && hostageSits && distance <= CROUCH_M)
-    return { headY: 0.95, camY: 1.0 };
+    return { headY: 1.1, camY: 1.28 }; // over a kneeling shoulder, down to his face
   return null;
 }

@@ -1,8 +1,9 @@
-"""api-contract 第 3、4 节的 WebSocket：握手检查、协议上固定的回应、其余交给剧本。
+"""The WebSocket of api-contract sections 3 and 4: handshake checks, the fixed answers, and the rest to the script.
 
-不靠剧本、mock 自己回的：hello → welcome 和补发的 commit（还没确认收到最近一次幕切换时再推一次 act_transition）；
-ping → pong；near / focus → session_preparing / session_ready；turn_retract → turn_retract_result（和 turn_settled）；
-不合 Schema 的消息 → error invalid_request；act_choose 选了不存在的去处 → error invalid_choice。
+Answered without a script: hello → welcome and the missed commits (plus act_transition again if the last act change
+was not confirmed); ping → pong; near / focus → session_preparing / session_ready;
+turn_retract → turn_retract_result (and turn_settled);
+a message that breaks the Schema → error invalid_request; act_choose with an unknown choice → error invalid_choice.
 """
 
 from __future__ import annotations
@@ -26,8 +27,8 @@ log = logging.getLogger("zoujin.mock")
 
 Json = Any
 
-SESSION_ETA_MS = 800  # 预热和切换人物（api-contract 3.5 的例子）
-REBUILD_ETA_MS = 1000  # 会话重建约 1 秒（3.6、2.7）
+SESSION_ETA_MS = 800  # warming up and changing character (the example in api-contract 3.5)
+REBUILD_ETA_MS = 1000  # a rebuilt session takes about 1 second (3.6, 2.7)
 
 
 class WsLink(Link):
@@ -58,13 +59,13 @@ class WsLink(Link):
                     await self.ws.close(code, reason)
 
     async def drop(self) -> None:
-        """/__mock/drop：不发关闭帧就结束，uvicorn 直接断开 TCP，客户端看到 1006（模拟断网）。"""
+        """/__mock/drop: ends with no close frame, uvicorn cuts the TCP line, the client sees 1006 (a lost network)."""
         self.dropped = True
         self.closed.set()
 
 
 def gate(m: Mock, ws: WebSocket, pid: str) -> tuple[int, Playthrough | None]:
-    """握手检查 Cookie 和 Origin（第 0 节「跨站防护」），再看这一局（第 4 节的关闭码）。"""
+    """Checks cookie and Origin (section 0), then the game itself (close codes of section 4)."""
     s = m.session(ws.cookies.get(COOKIE))
     if s is None:
         return 4001, None
@@ -110,14 +111,14 @@ async def read_loop(m: Mock, pt: Playthrough, live: Live, link: WsLink) -> None:
         if frame["type"] == "websocket.disconnect":
             break
         if frame.get("bytes") is not None:
-            continue  # 上行麦克风音频：mock 不听
+            continue  # microphone audio: the mock does not listen
         try:
             msg = json.loads(frame.get("text") or "")
         except json.JSONDecodeError:
             msg = None
-        errs = ["不是 JSON"] if msg is None else m.book.client_errors(msg)
+        errs = ["not JSON"] if msg is None else m.book.client_errors(msg)
         if errs:
-            log.info("客户端消息不合 Schema：%s", "; ".join(errs[:3]))
+            log.info("client message breaks the Schema: %s", "; ".join(errs[:3]))
             await live.emit(error_msg("invalid_request", "うまく送れませんでした。"))
             continue
         await handle(m, pt, live, msg)
@@ -134,11 +135,11 @@ async def handle(m: Mock, pt: Playthrough, live: Live, msg: Json) -> None:
         await live.emit(pt.welcome())
         for c in [*pt.commits_after(msg["lastSeq"]), *pt.act_change_after(msg["lastSeq"])]:
             if live.link is not None:
-                await live.link.send_json(c)  # 发的时候已经自检过
+                await live.link.send_json(c)  # already checked when it was sent
         if live.task is None:
-            m.start_script(pt)  # 第一次 hello 开始剧本；这条 hello 不交给剧本
+            m.start_script(pt)  # the first hello starts the script; that hello is not handed to it
             return
-        pt.warm.clear()  # 重连：会话要重新准备（reason = reconnect）
+        pt.warm.clear()  # reconnect: sessions have to be made again (reason = reconnect)
         pt.reconnected = True
     elif t == "ping":
         await live.emit({"type": "pong"})
@@ -154,8 +155,8 @@ async def handle(m: Mock, pt: Playthrough, live: Live, msg: Json) -> None:
         await live.emit(error_msg("invalid_choice", "その行き先は選べません。"))
         return
     elif t == "confirm_answer" and not answer_ok(pt, msg):
-        log.info("confirm_answer 对不上现在的确认（%s），忽略", msg["draftId"])
-        return  # 已经结束（超时、回答过）的确认，不交给剧本
+        log.info("confirm_answer does not match the open question (%s), ignored", msg["draftId"])
+        return  # the question is over (timeout or answered), so the script does not get it
     if t not in ("ping",):
         live.deliver(msg)
 
@@ -186,7 +187,7 @@ async def focus(m: Mock, pt: Playthrough, live: Live, character: str) -> None:
 
 
 async def rebuild(m: Mock, pt: Playthrough, character: str | None) -> None:
-    """作废一轮、删除记忆后重建这个人物的会话（3.6、2.7）。"""
+    """Makes this character's session again after a turn is voided or a memory deleted (3.6, 2.7)."""
     live = m.lives.get(pt.pid)
     if live is None or character is None:
         return
@@ -197,7 +198,7 @@ async def rebuild(m: Mock, pt: Playthrough, character: str | None) -> None:
 
 
 async def retract(m: Mock, pt: Playthrough, live: Live, turn_id: str) -> None:
-    """3.6：判完之前能作废；判完了回 too_late。"""
+    """3.6: a turn can be voided until it is judged; after that the answer is too_late."""
     if turn_id in pt.settled:
         await live.emit({"type": "turn_retract_result", "turnId": turn_id, "status": "too_late"})
         return

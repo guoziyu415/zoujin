@@ -49,7 +49,7 @@ function upright(
   }
 }
 
-// a rough ball of cloth: radii (rx, ry, rz) round c
+// a rough fold of cloth, the cloak's scarlet (style guide R1 #8E271C, in the shader): radii (rx, ry, rz) round c
 function bundle(out: Prop, c: Vec3, [rx, ry, rz]: Vec3): void {
   const base = out.position.length / 3;
   const rows = 4;
@@ -91,7 +91,7 @@ export function cloth(hand: Vec3): Prop {
   bundle(
     out,
     [hand[0] * 0.8, hand[1] + 0.02, hand[2] + 0.07],
-    [0.09, 0.11, 0.1],
+    [0.15, 0.07, 0.12],
   );
   return out;
 }

@@ -208,7 +208,8 @@ export async function loadDetail(
         }),
       );
   });
-  await Promise.all(jobs);
+  // one file that doesn't come leaves its material plain: it used to take the whole scene to a black screen
+  await Promise.all(jobs.map((j) => j.catch((e: unknown) => console.error(e))));
 }
 
 export function textureLoader(
@@ -232,6 +233,7 @@ export function textureLoader(
         return t;
       });
       scene.textures.set(file, p);
+      p.catch(() => scene.textures.delete(file)); // asked for again next time
     }
     return p;
   };

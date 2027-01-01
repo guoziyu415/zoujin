@@ -42,7 +42,11 @@ type LightPack = {
 };
 
 export const DAY_LIGHT = "day";
-const LIT: Record<string, number> = { day: 1, sunset: 0.35, night: 0.05 };
+// how much of the rain's bake (an overcast day's) is left by the light outside: at night enough to see the road by
+const LIT: Record<string, number> = { day: 1, sunset: 0.6, night: 0.5 };
+// The night's bake is physically right, far darker than the moonlit live light on the people and the hills: as baked,
+// the yard and the road were a black hole under them.
+const GAIN: Record<string, number> = { night: 10 };
 
 const minutes = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -79,11 +83,12 @@ export function outdoorMix(
 ): { a: string; b: string; w: number; ka: number; kb: number; share: number } {
   const c = clearLights(sets.clear, t);
   const baked = (l: string) => (l === DAY_LIGHT ? 0 : 1);
+  const gain = (l: string) => GAIN[l] ?? 1;
   if (cloud <= 0) {
     return {
       ...c,
-      ka: 1,
-      kb: 1,
+      ka: gain(c.a),
+      kb: gain(c.b),
       share: baked(c.a) * (1 - c.w) + baked(c.b) * c.w,
     };
   }
@@ -95,7 +100,7 @@ export function outdoorMix(
     a: near,
     b: rain,
     w: cloud,
-    ka: 1,
+    ka: gain(near),
     kb: dim,
     share: baked(near) * (1 - cloud) + cloud,
   };

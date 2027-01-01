@@ -4,7 +4,42 @@ Written on 2026-10-12 (Japan time). It was previously developed by multiple Clau
 
 2026-10-12（日本時間）に作成。以前は役割別の複数の Claude セッションが開発しており、今回新しいチームに引き継ぐ。この文書は引き継ぎに必要なことだけを書く。詳細は文中で指している文書を参照。
 
-## Submission materials and public-release authorization (latest, 2026-10-13) / 提出資料と公開の許可（2026-10-13 最新）
+## Full playthrough and fixes (latest, 2027-01-01) / 通しプレイと修正（2027-01-01 最新）
+
+zg reported leftover Chinese and many bugs in real play. All four acts were played through in the browser with the fake models, as the traveler, the apprentice and the shepherd boy, and what broke was fixed. Nothing here has been deployed.
+zg から、中国語が残っていることと、実際に遊ぶとバグが多いことの指摘を受けた。偽モデルを使い、旅人・徒弟・牧童の三つの役で四幕をブラウザーで通して遊び、見つけたものを直した。ここにあるものはまだデプロイしていない。
+
+**State of the live site / 公開サイトの現状**
+
+- Down since about early November 2026: the cloud project has no active billing. The version deployed there is `182c8b0` (2026-10-13), which still has Chinese prompts and the black village below.
+  2026 年 11 月上旬ごろから止まっている：クラウドのプロジェクトに有効な請求先がない。そこにあるのは `182c8b0`（2026-10-13）で、中国語のプロンプトと、下に書いた真っ黒な村がそのまま残っている。
+- Before the next release / 次に公開する前に：
+  1. Measure the translated prompts with the real models. They went from Chinese to Japanese after the last measurement, so `test_s2.py::test_check_prompt_is_the_final_one` is red on purpose: rerun S-2, then update `CHECK_FINAL`.
+     日本語に訳したプロンプトを本物のモデルで測り直す。最後の測定のあとで中国語から日本語に変わったので、`test_s2.py::test_check_prompt_is_the_final_one` はわざと赤いままにしてある。S-2 をやり直してから `CHECK_FINAL` を更新する。
+  2. Play one game with real Gemini Live voice, and one on a real phone.
+     本物の Gemini Live の声で一局、スマートフォンの実機で一局遊ぶ。
+
+**Fixed, by what the player saw / 直したこと（プレイヤーから見えた症状）**
+
+| Seen / 症状 | Cause and fix / 原因と修正 |
+|---|---|
+| The village of act 3 is completely black / 第三幕の村が真っ黒 | The gateway answered 404 for its light packs; night ground also had no light (`manifest.py`, `village/outdoorLight.ts`) / ゲートウェイが光のパックに 404 を返していた。夜の地面にも光がなかった |
+| The first line is silent / 最初の台詞の音が出ない | Voice that came before the audio was ready was dropped; it now waits (`audio/engine.ts`). With no sound at all, the words still show and the talk key is free again / 準備前に届いた声を捨てていたので、ためておく。音がまったく出ないときも文字を出し、話すボタンを使えるようにする |
+| A blank page after an update or a lost connection / 更新や切断のあとの白い画面 | `app/Recover.tsx`: reloads once by itself, or says so and offers it. One missing scene file no longer blacks out the scene / 一度だけ自分で読み直すか、知らせてボタンを出す。場面のファイルが一つ欠けても真っ黒にしない |
+| Standing beside someone, the key says 「人に近づくと話せます」 / 隣に立っているのに「近づくと話せます」 | The key shows 「話しかける」 and starts the conversation (`TalkKey.tsx`) / 「話しかける」と出て、押すと会話が始まる |
+| People stand inside each other / 人が重なって立つ | Everyone has a spot of their own in a scene (`Scene.homes`, `world.py`) / 場面ごとに一人ずつ自分の立ち位置を持つ |
+| The first speaker is not there / 最初に話す人がそこにいない | The shepherd boy's game starts as メロス arrives (`start_effects`); after running out with him he is at the river too (`with_companion`) / 牧童の開始時にメロスが村に着く。一緒に走り出たあとは川岸にもメロスがいる |
+| Waiting next to the wedding skips it / 婚礼の隣で待つと婚礼が飛ぶ | `wait` stops at the next beat of the scene, not only of the exact place / 「時を進める」は場所ではなく場面の次のビートで止まる |
+| The old conversation stays after hours have passed, the same line twice / 何時間たっても前の会話が残る、同じ文が二度出る | Cleared when time moves; the same line in a row shows once (`net/session.ts`) / 時間が動いたら消す。同じ文は続けて出さない |
+| The camera is behind a post, a staff or a wall; faces black at night / カメラが柱・杖・壁に隠れる、夜は顔が真っ黒 | More positions are tried, with a soft light on the face at night (`talkShot.ts`, `CameraRig.tsx`) / 位置の候補を増やし、夜は顔にやわらかい光を当てる |
+| The king and the hostage are squashed instead of sitting / 王と人質が座らずにつぶれている | Real sitting and kneeling poses (`cast/seat.ts`) / 座る・ひざまずく姿勢を作った |
+| The ending plays where the player happens to be / 結末がプレイヤーのいる場所で始まってしまう | It moves to the execution ground first (`ending/where.ts`) / 先に刑場へ移る |
+| Chinese in the service and the story data / サーバーと物語データの中国語 | Translated. What is left is in docs, the evals tools, `infra/deploy` messages and old test comments; none of it reaches a player / 翻訳した。残りは文書、評価ツール、`infra/deploy` のメッセージ、古いテストのコメントだけで、プレイヤーには見えない |
+
+**How to play it locally / ローカルでの遊び方**: `ZJ_MODEL=fake ZJ_LIVE=fake ZJ_DEV=1` for both services, a PostgreSQL, and the scene and cast packs (not in git). Never run pytest against the database of a running game: the tests empty it.
+両方のサービスに `ZJ_MODEL=fake ZJ_LIVE=fake ZJ_DEV=1`、PostgreSQL、場面と人物のパック（git には入っていない）が必要。遊んでいる局のデータベースに pytest を向けない：テストが中身を消す。
+
+## Submission materials and public-release authorization (2026-10-13) / 提出資料と公開の許可（2026-10-13）
 
 The user has explicitly allowed publishing the product concept, project description, architecture diagrams and demo video; the actual app continues to keep its password and invite codes, and the repository stays private. The Japanese submission description, architecture PNG/SVG, official statistics and scoring correspondence, and recording script are in [Submission materials / 提出資料](submission/README.md). Video recording and YouTube upload are the user's responsibility; no more recording or real games will be run. The formal form submission has not been verified.
 
@@ -190,8 +225,8 @@ infra/deploy/deploy.sh check       # read-only, view current state / 読み取�
        群衆レイヤーのパックは広場にしかない。城の警吏、山賊、旅の一団、およびほかのシーンの群衆には、まだ実人物のモデルがない。
      - The maids and constable apprentices are planned for version 2.
        侍女、警吏見習いは第 2 版に回す予定。
-2. **Characters' positions overlap** (screenshot: a capsule right next to セリヌンティウス). Not fixed; below are the directions investigated:
-   **人物の立ち位置が重なる**（スクリーンショット：セリヌンティウスのすぐ隣にカプセル）。未修正。以下は調べた方向：
+2. **Characters' positions overlap** (screenshot: a capsule right next to セリヌンティウス). Fixed on 2027-01-01 (see the top of this file); the notes from the investigation are kept below:
+   **人物の立ち位置が重なる**（スクリーンショット：セリヌンティウスのすぐ隣にカプセル）。2027-01-01 に修正済み（このファイルの先頭を参照）。以下は調べたときの記録：
    - **Positions are assigned by the server**: `snapshot()` in `services/backend/src/zoujin_backend/projection.py` (about lines 300〜315) calls `Scene.character_spots()` in `world.py`. The rule is that characters in order take the free spots at their own location, skipping `way.*` and `auto: false` spots, with the spot the player stands on counted as occupied. **When spots run out, the extra people overlap others on the first usable spot** (`world.py` about lines 55〜67). The frontend `apps/web/src/three/People.tsx` just draws at the spot the server gives.
      **立ち位置はサーバーが割り当てる**：`services/backend/src/zoujin_backend/projection.py` の `snapshot()`（約 300〜315 行）が `world.py` の `Scene.character_spots()` を呼ぶ。規則は、人物が順番に自分のいる場所の空いている点を取り、`way.*` と `auto: false` の点は飛ばし、プレイヤーが立っている点は占有済みとして数える。**点が足りないと、余った人は最初に使える点で他の人と重なる**（`world.py` の約 55〜67 行）。フロントエンドの `apps/web/src/three/People.tsx` はサーバーが与えた spot のとおりに描くだけ。
    - **The most likely cause is that the stonemason's workshop has too few spots**: what is read is the generated `assets/scenes/syracuse-square/scene.json`, not `layout.json`, and which place a spot belongs to is decided by the navmesh. The spots in `place.stonemason-workshop` that can be auto-assigned are only `workshop-yard` and `workshop-bench`: `workshop-gate` was judged to belong to the plaza, and `workshop-door` is `auto: false`. セリヌンティウス and フィロストラトス both start in the stonemason's workshop (`initialPlace` in `worlds/hashire-merosu/1.0.0-slice/world.json`). As soon as the player walks into the workshop they take `workshop-yard` (`startSpots`), and the other two can only squeeze onto `workshop-bench`. When beats move people such as メロス in, the same thing happens.

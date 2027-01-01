@@ -1,4 +1,4 @@
-"""把 REST、WebSocket 和控制接口装成一个 ASGI 应用（同源：静态资源以外都在这里）。"""
+"""One ASGI app from the REST, the WebSocket and the mock's controls (one origin: all but the static files)."""
 
 from __future__ import annotations
 
@@ -27,12 +27,12 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def csrf(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-        """会改数据的 REST（POST、DELETE）要 JSON 内容类型和对的 Origin，否则 403（第 0 节）。"""
+        """REST that changes data (POST, DELETE) needs JSON and the right Origin, else 403 (section 0)."""
         m: Mock = app.state.mock
         if request.method in ("POST", "DELETE") and request.url.path.startswith("/v1/"):
             why = csrf_problem(request, m.config.allow_origins)
             if why is not None:
-                log.info("%s %s 回 403：%s", request.method, request.url.path, why)
+                log.info("%s %s answers 403: %s", request.method, request.url.path, why)
                 return rest.fail_response(m, rest.Fail("forbidden"))
         return await call_next(request)
 

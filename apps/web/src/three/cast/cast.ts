@@ -21,6 +21,10 @@ export const CAST: Readonly<Record<string, string>> = {
   "char.travelers": "travelers",
 };
 
+// something long in the right hand (the shepherd boy's staff): over the right shoulder it stands across the other
+// person's face, so their conversations are seen over the left one first
+export const HOLDS_RIGHT: ReadonlySet<string> = new Set(["role.shepherd-boy"]);
+
 // wedding clothes (village.md: the saffron dress and veil Melos bought in town; the groom's myrtle wreath)
 export const WEDDING: Readonly<Record<string, string>> = {
   "char.sister": "sister-wedding",

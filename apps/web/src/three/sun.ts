@@ -68,7 +68,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 // Everything the lights, the sky and the grade read from the sun's height. Numbers from S7 (spikes/frontend/s7-realism,
-// the "只烘遮蔽" mode that UX looked at); kept in one pure function so the shadow-line test and the page agree.
+// the shade-only bake mode that UX looked at); kept in one pure function so the shadow-line test and the page agree.
 export type SunLook = {
   intensity: number; // directional light, before the exposure
   kelvin: number;

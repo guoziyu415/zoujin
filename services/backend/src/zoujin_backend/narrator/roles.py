@@ -81,6 +81,31 @@ def start_arrival(book: Book, role: str) -> Json | None:
     return {"actId": act, "line": r.get("summary") or "", "opener": who}
 
 
+def start_effects(book: Book, state: SimState) -> list[Json]:
+    """Effects of the event that starts a game: the opener must be there to speak. One who is still on the way (at the
+    shepherd boy's start, Melos is on the road) has just arrived: they stand on the starting spot of the place of
+    their next beat, if that place is in the scene the player starts in. Everyone already in that scene stays.
+
+    ゲームを始めるイベントの効果：最初に話しかける人物はその場にいなければならない。まだ道中の人物（村の牧童の開始時、
+    メロスは道にいる）は着いたばかりとする：その人物の次のビートの場所がプレイヤーの始まるシーンにあれば、その場所の
+    起点に立つ。もうそのシーンにいる人物は動かさない。
+    """
+    who = opener(book, state["role"])
+    scene = book.scenes.get(book.scene_of(state["vars"]["var.player.location"], book.act_of(state["vars"])))
+    if who is None or scene is None or state["locations"].get(who) in scene.places:
+        return []
+    coming = (
+        b
+        for b in sorted(book.world["beats"], key=lambda b: b["window"]["canonical"])
+        if who in b["participants"] and b["id"] not in state["beats"]
+    )
+    beat = next(coming, None)
+    if beat is None or beat["place"] not in scene.places:
+        return []
+    place = beat["place"]
+    return [{"op": "relocate", "character": who, "place": place, "spot": scene.player_spot(place)}]
+
+
 def act_at(book: Book, t: int) -> str | None:
     """Which act time t falls in (by each act's `start.t`).
 

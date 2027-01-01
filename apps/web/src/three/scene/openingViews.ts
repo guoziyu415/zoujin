@@ -6,10 +6,24 @@ import type { Vec3 } from "./frame";
 
 export type View = { from: Vec3; to: Vec3; fov: number };
 
-export const OPENING_VIEWS: Record<string, View> = {
+// portrait (a phone held upright sees only about 30 degrees across): turned towards the market stall and lower, so the
+// old man who speaks first is in the picture, above the subtitle panel
+export const OPENING_VIEWS: Record<string, View & { portrait?: View }> = {
   "plaza-southwest": {
     from: [-16.5, -13.5, 1.65],
     to: [13, 7.9, 7.5],
+    fov: 60,
+    portrait: {
+      from: [-16.5, -13.5, 1.65],
+      to: [13, 3.2, 1],
+      fov: 68,
+    },
+  },
+  // the shepherd boy's start: Melos, who speaks first, comes up the road on the right (out of the follow camera's
+  // picture on a phone)
+  "field-edge": {
+    from: [28, -2.6, 1.65],
+    to: [19.5, 1.2, 1.1],
     fov: 60,
   },
 };

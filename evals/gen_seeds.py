@@ -650,9 +650,9 @@ E["E6"] = [
     case("E6-011",
          "Opening mutual aid: the shepherd boy gives water, Melos remembers it and tells of the promise (S-048) / "
          "開局の互助：牧童が水を渡し、メロスはそれを覚えていて約束を話す（S-048）",
-         {"role": BOY, "checkpoint": "sc.canon@t=2030",
-          "events": [{"effects": [{"op": "relocate", "character": "char.melos", "place": "place.village"}],
-                      "note": "開局：メロスがよろめいて畑に入ってくる（UX 5.1、aff.village-water）"}]},
+         {"role": BOY, "checkpoint": "sc.canon@t=2030", "place": "place.melos-home",
+          "events": [{"effects": [{"op": "relocate", "character": "char.melos", "place": "place.melos-home"}],
+                      "note": "開局：メロスがよろめいて家の前の道に着く（UX 5.1、aff.village-water）"}]},
          [{"act": {"kind": "give", "target": "char.melos", "params": {"item": "item.water"}}},
           say("char.melos", "そんなに急いで、どこへ行くの？")],
          [{"type": "event", "step": 1, "match": {"type": "action", "actor": "player", "beneficiary": "char.melos"},

@@ -5,6 +5,7 @@ import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import "./app/flags"; // read once, at start
+import { Recover, reloadAfterUpdate } from "./app/Recover";
 import { registerWorker } from "./sw/register";
 
 const WorldScreen = lazy(() => import("./screens/WorldScreen"));
@@ -16,11 +17,14 @@ const measure =
   (window as { __ZOUJIN_MEASURE?: boolean }).__ZOUJIN_MEASURE === true;
 const sandbox = params.has("world") || params.has("dev");
 registerWorker();
+reloadAfterUpdate();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Suspense fallback={null}>
-      {measure ? <MeasureScreen /> : sandbox ? <WorldScreen /> : <App />}
-    </Suspense>
+    <Recover>
+      <Suspense fallback={null}>
+        {measure ? <MeasureScreen /> : sandbox ? <WorldScreen /> : <App />}
+      </Suspense>
+    </Recover>
   </StrictMode>,
 );

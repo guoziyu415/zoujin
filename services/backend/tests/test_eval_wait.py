@@ -36,6 +36,10 @@ def test_final_act_wait_reaches_authoritative_ending_without_local_beat(
         assert wait_limit(session.book, before) == session.book.world["clock"]["deadline"]["t"]
         result = session.act("wait", None, {})
         assert result["status"] == "done" and result["clockMinutes"] > 0
+        if session.view()["snapshot"]["status"] != "ended":
+            # beat.s1 happens in this scene, across the plaza: the first wait stops there
+            assert session._run(session._state())["beats"].get("beat.s1") == "happened"
+            assert session.act("wait", None, {})["status"] == "done"
         view = session.view()["snapshot"]
         assert view["status"] == "ended"
         assert session.ending() is not None

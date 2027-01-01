@@ -65,17 +65,6 @@ INVALID_REQUEST = "うまく送れませんでした。"
 # Step 0 (B-12 safety screening) flags; if any is set, don't paraphrase.
 # 第 0 ステップ（B-12 の安全スクリーニング）の印。あれば言い換えない。
 FLAGS = frozenset({"injection", "pii", "harmful", "unscreened", "ambiguous"})
-# The line used when narrate fails twice or doesn't pass the filter (same as the fake model's default).
-# narrate が 2 回ともだめ、またはフィルターを通らないときの一文（偽モデルの既定と同じ）。
-NARRATE_FALLBACK = {
-    "done": "あなたは、そうした。",
-    "partial": "思ったようには、いかなかった。",
-    "refused": "それは、いまはかなわなかった。",
-}
-
-
-def narrate_fallback(status: str) -> str:
-    return NARRATE_FALLBACK.get(status, NARRATE_FALLBACK["done"])
 
 
 def clean(text: str | None, said: str, flags: frozenset[str], *, limit: int) -> str | None:
@@ -604,4 +593,4 @@ def refused(w: Writer, task: Task, req: Mapping[str, Any], lines: list[str], alt
     return Planned(push=[msg], info=info, plans_refused=1)
 
 
-__all__ = ["clean", "narrate_fallback", "run_choose", "run_plan"]
+__all__ = ["clean", "run_choose", "run_plan"]

@@ -297,8 +297,10 @@ def _event_rows(
                 put(c, CLAIM)
         # Impression: talk only gives one to the person addressed (this turn's character); actions give one to
         # everyone present.
+        # Walking to another place gives none: nobody remembers someone for walking off.
         # 印象：発話は話しかけた相手（このターンの登場人物）だけに、アクションはその場にいる人に与える。
-        hearers = {addressee} if ev["type"] == "say" and addressee else present
+        # 別の場所へ歩いただけでは与えない：立ち去っただけの人を覚えている人はいない。
+        hearers = {addressee} if ev["type"] == "say" and addressee else present if ev["type"] != "move" else set()
         for c in sorted(hearers):
             put(c, IMPRESSION)
     elif b == "player":

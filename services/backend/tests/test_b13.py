@@ -401,7 +401,7 @@ def test_deleting_a_promise_memory_voids_the_promise(env: Env, monkeypatch: pyte
     (m,) = s.memories(OLD)
     assert m["text"] == "" and m["deletedAt"] and SCHEMAS.errors(*MEMORY_ITEM, m) == []
     assert metrics(env, s.pid)["memories_deleted"] == 1
-    with pytest.raises(ValueError, match="没有来源于"):  # 删过的不再删，评测报错（不静默成功）
+    with pytest.raises(ValueError, match="has no memory derived from this step"):  # 删过的不再删，评测报错（不静默成功）
         s.delete_memory(OLD, 1)
 
 
@@ -474,7 +474,7 @@ def test_setup_can_plant_a_memory(env: Env, monkeypatch: pytest.MonkeyPatch) -> 
 def test_a_planted_memory_goes_through_the_filters(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", env.url)
     planted = {"effects": [], "memory": {"character": OLD, "kind": "claim", "text": "電話は090-1234-5678"}}
-    with pytest.raises(ValueError, match="过滤"):
+    with pytest.raises(ValueError, match="fails the filters"):
         eval_api.setup({**MINIMAL, "events": [planted]}, mode="text")
 
 

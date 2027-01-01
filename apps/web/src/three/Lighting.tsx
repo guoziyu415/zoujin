@@ -1,5 +1,5 @@
 // Realtime sun with shadows + baked occlusion (in the materials) + physical sky, all following world.clock
-// (F-2 range 2; frontend-design 8.5, 10.6.1). Port of S7's "只烘遮蔽" mode, the one UX reviewed (v2-sheet1).
+// (F-2 range 2; frontend-design 8.5, 10.6.1). Port of S7's shade-only bake mode, the one UX reviewed (v2-sheet1).
 // The environment light has the plaza floor under the horizon and a skylight-coloured sky (A-0 round 5, below).
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";

@@ -181,7 +181,7 @@ Rounding: 61〜74 minutes left is written 「あと1時間ほど」, 75〜104 mi
 | `nearby.dist.far.castle` | 城の奥 | Same, the castle / 同上、王城 | New / 新規 |
 | `nearby.dist.far.village` | 村の向こう | Same, the village (村, メロスの家, 花婿の家) / 同上、村（村、メロスの家、花婿の家） | New / 新規 |
 | `nearby.dist.far.road` | 道の先 | Same, stops on the homeward road / 同上、帰り道の停留地点 | New / 新規 |
-| `nearby.talk` | 話しかける | Button for a person in the list / 一覧の人のボタン | Fixed / 確定 |
+| `nearby.talk` | 話しかける | Button for a person in the list; also on the talk button itself when someone is beside the player and no conversation has started (2027-01-01) / 一覧の人のボタン。そばに人がいてまだ会話が始まっていないときは、話すボタンにも出る（2027-01-01） | Fixed / 確定 |
 | `nearby.examine` | 調べる | Button for a thing in the list / 一覧の物のボタン | Fixed / 確定 |
 | `nearby.empty` | 近くに話せる人がいません。人の近くへ歩いてください。 | Empty list / 一覧が空 | Fixed (prototype) / 確定（プロトタイプ） |
 | `approach.slip` | {name} | A paper slip at the screen edge when a character walks in from off screen. Frontend draws the arrow by direction (left ←, right →); it is not in the string / 人物が画面外から歩いてくるとき、画面の端に出る紙片。矢印はフロントエンドが方向に合わせて描き（左は ←、右は →）、文字列には含めない | Fixed (6.5) / 確定（6.5） |
@@ -249,7 +249,6 @@ Rounding: 61〜74 minutes left is written 「あと1時間ほど」, 75〜104 mi
 |---|---|---|---|
 | `sub.me` | あなた | Label on the player's own line / プレイヤー自身の行のラベル | Fixed / 確定 |
 | `sub.fromChip` | 候補から | Words said by choosing a suggestion / 候補を選んで言った言葉 | Fixed / 確定 |
-| `sub.source` | 原作のことば | A sentence from the original; tap to see the source / 原作の原文。押すと出典が見られる | Fixed / 確定 |
 | `sub.transcribed` | 書き起こし | A sentence from a backup transcription; not tappable / 補完の書き起こしの文。押せない | Fixed / 確定 |
 | `sub.pending` | …… | The voice has ended but there's no text yet (gray, not animated) / 声は終わったがまだ文字がない（灰色、動かない） | Fixed / 確定 |
 | `sub.failed` | （字幕を出せませんでした） | The backup transcription failed too / 補完の書き起こしも失敗した | Fixed / 確定 |
@@ -305,6 +304,7 @@ Rounding: 61〜74 minutes left is written 「あと1時間ほど」, 75〜104 mi
 | `actEnd.propose.thinking` | 考えをめぐらせている…… | Fixed (after 3 seconds) / 確定（3 秒後） |
 | `actEnd.propose.accepted` | あなたは、{plan}ことにした。 | Fixed / 確定 |
 | `actEnd.propose.notHeard` | 声が届かなかったようです。もう一度、聞かせてください。 | New (the plan was spoken but the transcript is empty: an accidental press, no sound. It doesn't count as a try; `triesLeft` stays the same. The server sends this sentence in `act_plan_result.narration` (api-contract v1.0.6). Frontend shows it in place of the 「どうしますか。」 line, without collapsing the input area; when the player presses the talk button or types again, it switches back to 「どうしますか。」. Not `reconnect.lostTurn` 「もう一度、話しかけてください。」: on the end-of-act page there is no character to 「話しかける」) / 新規（声でプランを言ったが書き起こしが空：誤って押した、声が出ていない。1 回には数えず、`triesLeft` は変わらない。サーバーは `act_plan_result.narration` でこの文を送る（api-contract v1.0.6）。フロントエンドは「どうしますか。」の行の位置に表示し、入力欄はたたまない。プレイヤーがもう一度話すボタンを押すか文字を打つと「どうしますか。」に戻す。`reconnect.lostTurn`「もう一度、話しかけてください。」は使わない：幕末ページには「話しかける」相手の人物がいない） |
+| `actEnd.propose.alt` | かわりに――「{label}」 | New (names what 「そうする」 agrees to: the narrator's own alternative) / 新規（「そうする」で受け入れる内容、つまり語り手の代案を示す） |
 | `actEnd.propose.alt.yes` | そうする | Fixed / 確定 |
 | `actEnd.propose.alt.no` | ほかの道を選ぶ | Fixed / 確定 |
 | `actEnd.propose.giveUp` | 夜が更けていく。どこへ行くか、決めねばならない。 | Fixed (3rd try) / 確定（3 回目） |
@@ -560,6 +560,8 @@ The deadline line at the top of the map uses section 2's `deadline.line` and `de
 | `net.lost` | 通信が切れました。ここまでの物語は保存されています。つながったら、同じ場面から続きます。 | 〔もう一度つなぐ〕 | Fixed (over 15 seconds) / 確定（15 秒を超えたとき） |
 | `net.retry` | もう一度つなぐ | — | Fixed / 確定 |
 | `net.failed` | 通信できませんでした。 | 〔もう一度つなぐ〕 | New (the cover or role page can't load data; when entering the world can't load the snapshot, use `net.lost`) / 新規（カバーや身分ページでデータを読み込めないとき。世界に入るときにスナップショットを読み込めない場合は `net.lost` を使う） |
+| `page.failed` | ページをひらけませんでした。ここまでの物語は保存されています。 | 〔もう一度ひらく〕 (`page.reload`) | New (part of the page could not be loaded: it was a blank screen) / 新規（ページの一部を読み込めないとき。以前は白い画面のままだった） |
+| `scene.failed` | 場面の絵を読み込めませんでした。会話はこのまま続けられます。 | — | New (the 3D scene could not be loaded; talking still works) / 新規（3D の場面を読み込めないとき。会話はできる） |
 | `tab.taken` | 別の画面でこの物語が開かれました | 〔この画面で続ける〕 | Fixed / 確定 |
 | `tab.takeBack` | この画面で続ける | — | Fixed / 確定 |
 | `resume.tap` | タップして続ける | — | Fixed (back from the background; resuming audio needs one tap) / 確定（バックグラウンドから戻ったとき。音声の再開には 1 回のタップが必要） |

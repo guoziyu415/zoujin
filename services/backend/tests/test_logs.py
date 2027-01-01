@@ -36,13 +36,13 @@ def logged(dev: bool) -> str:
     try:
         raise ValueError(MESSAGE)
     except ValueError:
-        logging.getLogger("zoujin.test").exception("处理 %s 出错", "turn_01")
+        logging.getLogger("zoujin.test").exception("turn %s failed", "turn_01")
     return out.getvalue()
 
 
 def test_exception_message_is_not_logged(restore_root: None) -> None:
     text = logged(dev=False)
-    assert "处理 turn_01 出错" in text and "builtins.ValueError（消息不记）" in text
+    assert "turn turn_01 failed" in text and "builtins.ValueError (message not logged" in text
     assert "Traceback" in text and "test_logs.py" in text
     assert LINE not in text
 

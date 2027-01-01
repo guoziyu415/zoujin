@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "@zoujin/contracts";
 import { useStory } from "../stores/story";
 import { useUi } from "../stores/ui";
-import { useVoice } from "../stores/voice";
+import { useVoice, type Turn } from "../stores/voice";
 import { useWorld } from "../stores/world";
 import { usePlayer } from "../stores/player";
 import { peek, drain } from "../telemetry/telemetry";
@@ -137,6 +137,41 @@ describe("world action requests", () => {
       narration: "いまは待てない。",
     });
     expect(useVoice.getState().narration).toContain("いまは待てない。");
+    s.stop();
+  });
+
+  it("an action that took time clears the words said before it; the same line twice shows once", () => {
+    const { s, sock } = open();
+    const turn = { turnId: "t1", turnSeq: 1, kind: "server" } as const;
+    const ended = { ...turn, phase: "settled", ended: true } as const;
+    const wait = (minutes: number, during: Turn = ended) => {
+      s.act({ kind: "wait" }, "待つ");
+      useVoice.setState({ turn: during });
+      sock.receive({
+        type: "action_result",
+        clientMsgId: useUi.getState().worldAction!.clientMsgId,
+        status: "done",
+        eventIds: [],
+        minutes,
+        narration: "時が過ぎるのを、静かに待った。",
+      });
+      useVoice.setState({ turn: ended });
+      return useVoice.getState().character?.text;
+    };
+    useVoice.setState({
+      character: {
+        turnId: "t1",
+        speaker: "char.melos",
+        text: "来たのか。",
+        final: true,
+      },
+    });
+    expect(wait(60, { ...turn, phase: "speaking" })).toBe("来たのか。"); // not done talking
+    expect(wait(0)).toBe("来たのか。");
+    expect(wait(1080)).toBeUndefined();
+    expect(useVoice.getState().narration).toEqual([
+      "時が過ぎるのを、静かに待った。",
+    ]);
     s.stop();
   });
 
@@ -721,6 +756,39 @@ describe("Session, for the 3D", () => {
     expect(usePlayer.getState().place).toBe("place.syracuse-square");
     expect(useVoice.getState().narration).toEqual(["門は閉ざされている。"]);
     expect(sock.sent.filter((x) => x.type === "action")).toHaveLength(1);
+  });
+
+  it("the commit of the player's own move doesn't place them again: the walk goes on", () => {
+    const { s, sock } = open(2);
+    usePlayer.setState({ place: "place.stonemason-workshop" });
+    s.move("place.stonemason-workshop", "place.syracuse-square");
+    const n = usePlayer.getState().placed!.n;
+    sock.receive(
+      commit(3, 3, {
+        patch: { player: { place: "place.stonemason-workshop" } },
+      }),
+    );
+    expect(usePlayer.getState().placed!.n).toBe(n);
+    expect(useWorld.getState().world!.player.place).toBe(
+      "place.stonemason-workshop",
+    );
+    // already walked on into the next place when the first one's commit arrives: not pulled back either
+    usePlayer.setState({ place: "place.execution-ground" });
+    s.move("place.execution-ground", "place.stonemason-workshop");
+    sock.receive(
+      commit(4, 4, {
+        patch: { player: { place: "place.stonemason-workshop" } },
+      }),
+    );
+    expect(usePlayer.getState().placed!.n).toBe(n);
+    // put somewhere they didn't walk to (the place shut with them in it)
+    sock.receive(
+      commit(5, 5, { patch: { player: { place: "place.syracuse-square" } } }),
+    );
+    expect(usePlayer.getState().placed).toEqual({
+      place: "place.syracuse-square",
+      n: n + 1,
+    });
   });
 
   it("a move whose result was lost in a drop: after the welcome the snapshot says where the player is", async () => {

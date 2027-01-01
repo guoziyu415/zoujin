@@ -17,6 +17,7 @@ import {
   NO_RESPONSE_MS,
   PREPARING_MS,
   STAGED_NARRATION_MS,
+  SILENT_MS,
   VoiceController,
   type Wire,
 } from "./controller";
@@ -415,6 +416,27 @@ describe("turn_complete (frontend-design 7.5, 7.6)", () => {
       text: null,
       final: true,
     });
+  });
+
+  it("the voice arrived but nothing was ever heard: the words show alone after 3 s and the key is free", () => {
+    const { v } = setup();
+    // the character speaks first (an arrival), before the page's sound could start
+    v.message({
+      type: "turn_started",
+      turnId: "t-arrival",
+      turnSeq: 9,
+      speaker: MELOS,
+      reason: "arrival",
+    });
+    v.message(transcript("t-arrival", "……間に合うたか。", true, MELOS, "live"));
+    v.message(complete("t-arrival"));
+    expect(v.state()).toBe("thinking");
+    tick(SILENT_MS);
+    expect(useVoice.getState().character).toMatchObject({
+      text: "……間に合うたか。",
+      final: true,
+    });
+    expect(v.state()).toBe("idle");
   });
 
   it("a fallback line that comes after the voice has played out shows", () => {

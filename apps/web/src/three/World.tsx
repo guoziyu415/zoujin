@@ -7,7 +7,8 @@ import { useStory } from "../stores/story";
 import { useWorld } from "../stores/world";
 import { CameraRig } from "./CameraRig";
 import { StagingGuard } from "./ending/Guard";
-import { crowdCount } from "./crowd/presence";
+import { CROWD, crowdCount } from "./crowd/presence";
+import { STAGE } from "./ending/where";
 import { groundAlbedo, Lighting } from "./Lighting";
 import { People } from "./People";
 import { Player } from "./Player";
@@ -50,8 +51,7 @@ export const highTier = { fetch: (): Promise<void> => Promise.resolve() };
 
 export type ScenePacks = readonly { sceneId: string; assetUrl: string }[];
 
-// the first entry; every other scene loads through scene/extra.ts, its own chunk (F-10)
-const PLAZA = "scene.syracuse-square";
+// the plaza is the first entry; every other scene loads through scene/extra.ts, its own chunk (F-10)
 const extra = () => import("./scene/extra");
 
 export function World({
@@ -62,11 +62,15 @@ export function World({
   packs?: ScenePacks | undefined; // the book manifest's scenes (2.1), for the pack URLs
 }) {
   const { gl, scene: three, camera } = useThree();
-  const sceneId = useWorld((s) => s.world?.sceneId);
-  const crowd = useWorld((s) => crowdCount(s.world?.characters, flags.crowd));
   const ending = useStory((s) => !!s.ending);
+  const where = useWorld((s) => s.world?.sceneId);
+  // the ending plays on the execution ground wherever the player is: theirs is "absent" from the staging then (3.13)
+  const sceneId = ending ? STAGE.sceneId : where;
+  const here = useWorld((s) => crowdCount(s.world?.characters, flags.crowd));
+  const crowd = ending ? Math.max(here, CROWD.count) : here;
   const base = sceneId ? sceneBase(sceneId, packs) : null;
-  const plaza = sceneId === PLAZA;
+  const stageUrl = packs?.find((p) => p.sceneId === STAGE.sceneId)?.assetUrl;
+  const plaza = sceneId === STAGE.sceneId;
   // the act picks the pack of a scene that has one per act (the road's river)
   const act = useWorld((s) => (plaza ? undefined : s.world?.actId));
   const [scene, setScene] = useState<LoadedScene | null>(null);
@@ -120,6 +124,11 @@ export function World({
         stage("ready");
         quality.begin(performance.now(), loadInfo.entryMbps);
         checkHigh.current();
+        // the last act away from the plaza: its pack ahead of time, so the ending doesn't start with a wait
+        if (!plaza && act === STAGE.act && stageUrl)
+          void import("./scene/prefetch")
+            .then((m) => m.prefetch(stageUrl))
+            .catch(() => {});
       })
       .catch((e: unknown) => {
         console.error(e);
@@ -134,7 +143,7 @@ export function World({
       setScene(null);
       void extra().then((m) => m.dispose(l));
     };
-  }, [base, plaza, act, gl, three, camera, onStage]);
+  }, [base, plaza, act, stageUrl, gl, three, camera, onStage]);
 
   // the high tier's textures: downloaded in the background once the level is L2 / L3, swapped at a cut (quality.ts)
   useEffect(() => {

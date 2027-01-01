@@ -1,4 +1,4 @@
-"""api-contract 第 1、2 节的 REST，和 mock 专用的控制接口 `/__mock/*`（不进契约）。"""
+"""The REST part of api-contract sections 1 and 2, and the mock's own controls `/__mock/*` (not in the contract)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ Json = Any
 router = APIRouter()
 control = APIRouter(prefix="/__mock")
 
-# 给玩家看的日语短句（第 5 节）；前端也可以按 code 用自己的文案
+# short Japanese sentences for the player (section 5); the web app may use its own copy for a code
 MESSAGES = {
     "invalid_request": "うまく送れませんでした。",
     "unauthenticated": "もう一度、招待コードを入力してください。",
@@ -84,11 +84,11 @@ def fail_response(m: Mock, f: Fail) -> JSONResponse:
 
 
 def ok(m: Mock, endpoint: str, status: int, doc: Json) -> JSONResponse:
-    """用生成的类型构造、按 Schema 校验后再回；不合契约就回 500，并在终端报错。"""
+    """Builds the answer from the generated type and checks the Schema; a mismatch answers 500 and is logged."""
     try:
         body = m.book.response(endpoint, status, doc)
     except SchemaError as e:
-        log.error("不回 %s %s：%s", endpoint, status, e)
+        log.error("not answered: %s %s: %s", endpoint, status, e)
         if m.config.strict:
             raise
         return fail_response(m, Fail("internal"))
@@ -105,7 +105,7 @@ async def body_of(request: Request) -> Json:
 def check_request(m: Mock, endpoint: str, part: str, doc: Json) -> None:
     errs = m.book.request_errors(endpoint, part, doc)
     if errs:
-        log.info("%s 的 %s 不合 Schema：%s", endpoint, part, "; ".join(errs))
+        log.info("%s: %s breaks the Schema: %s", endpoint, part, "; ".join(errs))
         raise Fail("invalid_request")
 
 
@@ -134,11 +134,11 @@ def fingerprint(request: Request, body: bytes) -> str:
 
 
 def idempotent(request: Request, s: Session, body: bytes) -> tuple[str, str] | Response:
-    """带 Idempotency-Key 的接口：同一个键、同样的请求回上次的结果；内容不同回 422（第 0 节、第 5 节）。"""
+    """Idempotency-Key: same key and same request give the last answer, another body 422 (sections 0 and 5)."""
     m = mock_of(request)
     key = request.headers.get("idempotency-key")
     if not key:
-        log.info("%s %s 没带 Idempotency-Key", request.method, request.url.path)
+        log.info("%s %s without Idempotency-Key", request.method, request.url.path)
         raise Fail("invalid_request")
     seen = m.idempotency.get((s.sid, key))
     if seen is not None:
@@ -153,7 +153,7 @@ def remember(m: Mock, slot: tuple[str, str], request: Request, body: bytes, resp
     return resp
 
 
-# —— 第 1 节 鉴权 ——
+# -- section 1: sign-in --
 
 
 @router.post("/v1/auth/login")
@@ -175,7 +175,7 @@ async def login(request: Request) -> Response:
         max_age=30 * 24 * 3600,
         httponly=True,
         samesite="lax",
-        secure=request.url.scheme == "https",  # 本地 http 下不带 Secure（B-1）
+        secure=request.url.scheme == "https",  # no Secure on local http (B-1)
         path="/",
     )
     return resp
@@ -207,7 +207,7 @@ async def me(request: Request) -> Response:
     return ok(m, "me", 200, me_doc(m, session_of(request)))
 
 
-# —— 第 2 节 ——
+# -- section 2 --
 
 
 @router.get("/v1/books")
@@ -247,7 +247,7 @@ async def library(request: Request) -> Response:
 
 @router.get("/v1/books/{book_id}/manifest")
 async def manifest(request: Request, book_id: str) -> Response:
-    """和正式网关一样（B-7）：同一个生成器，ETag 是 manifestVersion，对上了回 304。"""
+    """Same as the real gateway (B-7): the same generator, ETag = manifestVersion, 304 when it matches."""
     m = mock_of(request)
     session_of(request)
     doc = m.manifest(book_id) if not m.book.request_errors("manifest", "params", {"bookId": book_id}) else None
@@ -263,8 +263,8 @@ async def manifest(request: Request, book_id: str) -> Response:
 
 @router.get("/assets/voice/{book_id}/{name}")
 async def voice_file(request: Request, book_id: str, name: str) -> Response:
-    """预录句的录音（B-6，api-contract 2.1）：只发 manifest 里列着的文件，文件名带 hash，长缓存。
-    不要登录（同源的静态资源）。"""
+    """Recorded lines (B-6, api-contract 2.1): only files listed in the manifest; hashed names, cached for long.
+    No sign-in needed (static files of the same origin)."""
     m = mock_of(request)
     path = m.voice_file(book_id, name)
     if path is None:
@@ -284,7 +284,7 @@ async def create_playthrough(request: Request) -> Response:
     check_request(m, "playthroughs-create", "request", doc)
     book = m.manifest(doc["bookId"])
     if book is None or doc["roleId"] not in {r["roleId"] for r in book["roles"]}:
-        log.info("没有这个书或身份：%s %s", doc["bookId"], doc["roleId"])
+        log.info("no such book or role: %s %s", doc["bookId"], doc["roleId"])
         raise Fail("invalid_request")
     active = m.active(s)
     if active is not None:
@@ -309,7 +309,7 @@ def int_query(request: Request, name: str, default: int | None = None) -> Any:
     try:
         return int(v)
     except ValueError:
-        return v  # 交给 Schema 报错
+        return v  # the Schema reports it
 
 
 @router.get("/v1/playthroughs/{pid}/events")
@@ -346,13 +346,13 @@ async def why(request: Request, pid: str) -> Response:
     known = {ev["eventId"]: ev["seq"] for ev in pt.events}
     for step in doc["chain"]:
         if step.get("eventId") in known:
-            step["seq"] = known[step["eventId"]]  # 这一局真的发过这个事件时，序号对上
+            step["seq"] = known[step["eventId"]]  # this game really sent the event, so use its number
     return ok(m, "why", 200, doc)
 
 
 @router.get("/v1/playthroughs/{pid}/memories")
 async def memories(request: Request, pid: str) -> Response:
-    """固定数据去掉删过的记忆；删了约定的记忆，那个约定变 voided（照给，前端不显示）。"""
+    """Fixed data without the forgotten memories; a forgotten promise turns voided (sent, the web app hides it)."""
     m = mock_of(request)
     pt = playthrough_of(request, pid)
     doc = m.rendered("memories.json", pt)
@@ -368,7 +368,7 @@ async def memories(request: Request, pid: str) -> Response:
 
 
 def memory_fixture(m: Mock, pt: Playthrough, rel: str, memory_id: str) -> Json:
-    """按记忆挑固定数据（文件里以记忆的名字为键）；不认识或删过的记忆回 404。"""
+    """Picks the fixed data of a memory (the file is keyed by memory name); unknown or forgotten ones answer 404."""
     if m.book.request_errors("memory-impact", "params", {"id": pt.pid, "memoryId": memory_id}):
         raise Fail("not_found")
     names = {v: k.removeprefix("mem:") for k, v in pt.names.items() if k.startswith("mem:")}
@@ -407,8 +407,8 @@ FORGET_SUMMARY = "{name}は、その約束を覚えていない"
 
 
 def forget_commit(m: Mock, pt: Playthrough, memory_id: str, doc: Json) -> Json:
-    """删掉约定类的记忆：追加一条 forget 事件，约定变 voided，经 commit 推送（2.7；contracts 第 4 节删除语义第 4 条）。
-    这条事件不进 /timeline，也不进「その頃」；前端收到后什么也不显示。"""
+    """Forgets a promise: adds a forget event, the promise turns voided, a commit goes out (2.7; contracts 4, rule 4).
+    The event is in neither /timeline nor その頃; the web app shows nothing."""
     promise_id = doc["promiseVoided"]
     promise = next(
         (
@@ -420,7 +420,7 @@ def forget_commit(m: Mock, pt: Playthrough, memory_id: str, doc: Json) -> Json:
         None,
     )
     if promise is None:
-        raise ValueError(f"memories.json 里没有约定 {promise_id}")
+        raise ValueError(f"no promise {promise_id} in memories.json")
     names = {c["id"]: c["name"] for c in (m.manifest("hashire-merosu") or {"characters": []})["characters"]}
     clock = pt.snapshot["clock"]
     event = {
@@ -468,7 +468,7 @@ async def ending(request: Request, pid: str) -> Response:
     if not pt.ending_ready:
         return ok(m, "ending", 202, {"status": "pending", "etaSeconds": 10})
     doc = m.rendered("ending.json", pt)
-    # 删过记忆的人物，结局里不写「他记得你」（contracts 第 4 节删除语义第 2 条）：卡片上去掉他那一行
+    # a character whose memory was deleted forgets the player in the ending too (contracts 4, rule 2)
     forgot = {d["character"] for d in pt.deleted_memories.values()}
     doc["card"]["characterLines"] = [x for x in doc["card"]["characterLines"] if x["character"] not in forgot]
     return ok(m, "ending", 200, doc)
@@ -488,17 +488,17 @@ async def delete_playthrough(request: Request, pid: str) -> Response:
         live.stop()
         if live.link is not None:
             link, live.link = live.link, None
-            await link.close(4004, "deleted")  # 这一局已被删除（第 4 节）
+            await link.close(4004, "deleted")  # this game was deleted (section 4)
     return remember(m, slot, request, raw, Response(status_code=202))
 
 
 @router.post("/v1/telemetry")
 async def telemetry(request: Request) -> Response:
-    """登录前（app_open）也收，所以不查会话。"""
+    """Also taken before sign-in (app_open), so no session check."""
     m = mock_of(request)
     doc = await body_of(request)
     check_request(m, "telemetry", "request", doc)
-    log.debug("遥测 %d 条", len(doc["events"]))
+    log.debug("telemetry: %d events", len(doc["events"]))
     return Response(status_code=204)
 
 
@@ -512,7 +512,7 @@ async def test_advance(request: Request, pid: str) -> Response:
     return ok(m, "test-advance", 200, pt.current_snapshot())
 
 
-# —— /__mock/*：mock 专用，不进契约 ——
+# -- /__mock/*: only for the mock, not in the contract --
 
 
 @control.get("/scenarios")
@@ -534,7 +534,7 @@ async def set_scenario(request: Request) -> Response:
 
 @control.post("/expire-session")
 async def expire_session(request: Request) -> Response:
-    """当前 Cookie 失效：之后 REST 回 401，WebSocket 以 4001 关闭（开着的也关）。"""
+    """Ends the current cookie: REST answers 401 and WebSockets close with 4001 (open ones too)."""
     m = mock_of(request)
     s = m.sessions.get(request.cookies.get(COOKIE) or "")
     if s is None:
@@ -550,7 +550,7 @@ async def expire_session(request: Request) -> Response:
 
 @control.post("/drop")
 async def drop(request: Request) -> Response:
-    """断开当前 Cookie 的连接，不发 goaway、不给关闭码，模拟断网。"""
+    """Drops this cookie's connections with no goaway and no close code, like a lost network."""
     m = mock_of(request)
     s = m.sessions.get(request.cookies.get(COOKIE) or "")
     dropped = 0
@@ -566,6 +566,6 @@ async def drop(request: Request) -> Response:
 
 @control.post("/reset")
 async def reset(request: Request) -> Response:
-    """清空全部会话和局（e2e 每个测试开头用）。"""
+    """Clears every session and game (e2e tests call it first)."""
     mock_of(request).reset()
     return JSONResponse({"reset": True})

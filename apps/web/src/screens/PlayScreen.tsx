@@ -137,6 +137,7 @@ export default function PlayScreen({ pid }: { pid: string }) {
   const covered = useStory((s) => selectCovered(s) || !!s.ending);
   // the ending's staging: only the 3D and its subtitles on screen (ux-design 11.1, v1.0.6)
   const staging = useStory((s) => !!s.ending);
+  const noScene = useUi((s) => s.scene === "failed");
 
   return (
     <div
@@ -167,6 +168,14 @@ export default function PlayScreen({ pid }: { pid: string }) {
           <div className="banner" role="alert">
             <span>本の情報を取得できませんでした。</span>
             <button onClick={() => void manifest.refetch()}>もう一度</button>
+          </div>
+        )}
+        {noScene && (
+          <div className="banner" role="alert">
+            <span>{copy["scene.failed"]}</span>
+            <button onClick={() => location.reload()}>
+              {copy["page.reload"]}
+            </button>
           </div>
         )}
         {failed && (
@@ -284,10 +293,17 @@ function useResume(): void {
       play.suspend();
     };
     const pageshow = (e: PageTransitionEvent) => e.persisted && back(true);
+    // a reload straight into the story: the page's first tap, whatever it is on, starts the sound (an AudioContext
+    // needs a gesture), so the first line isn't lost
+    const click = () => {
+      if (!audio.running) audio.unlock();
+    };
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", pagehide);
     window.addEventListener("pageshow", pageshow);
+    window.addEventListener("click", click, true);
     return () => {
+      window.removeEventListener("click", click, true);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", pagehide);
       window.removeEventListener("pageshow", pageshow);

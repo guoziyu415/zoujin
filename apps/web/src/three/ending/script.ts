@@ -64,7 +64,11 @@ const KING_WEST: Mark = [7.4, 2, 0];
 const KING_STEPS: Mark = [-3.6, -5, 0.76]; // castle-steps, plan (14.3, −5): `present` king
 const KING_BELOW: Mark = [2.9, 0.9, 0]; // under the platform's west edge, looking up (shot 9)
 const CROWD_FRONT: Mark = [1.8, 1.6, 0]; // the maiden, front row by the platform's north-west corner
-const MAIDEN_OFFER: Mark = [1.0, 0.75, 0];
+// up to the top one of the three steps (0.9 m, build_plaza.py): on the ground the platform's edge hid her from behind Melos
+const MAIDEN_WAY: Mark[] = [
+  [2.35, 0.2, 0],
+  [1.3, 0.35, 0.9],
+];
 const OLD_MAN_SIDE: Mark = [2.7, -1, 0]; // stake-front-side, beside a player at stake-front
 const OLD_MAN_EDGE: Mark = [4.6, -3.3, 0]; // the crowd's south edge: in shots 1 and 3 from behind the crowd
 
@@ -108,6 +112,7 @@ export type Cue =
   | { k: "wave"; from: Mark }
   | { k: "cheer"; seconds: number }
   | { k: "settle" }
+  | { k: "cloak"; on: boolean } // the maiden's scarlet cloak out of her robe
   | { k: "torches"; on: boolean }
   | { k: "rope"; on: boolean };
 
@@ -243,19 +248,20 @@ export function shotScript(
         hold: 3,
       };
     case 6:
-      // the two on the platform, side on, low and a little up, against the bright west sky: silhouettes
+      // the two on the platform, side on, low and a little up, against the bright west sky: silhouettes. Between the
+      // guard at the platform's south corner and the crowd: from further back the guard's back filled the picture
       return {
-        camera: { from: [-2.4, -4.2, 1.05], to: [0.2, 0.3, 2.3], fov: 36 },
+        camera: { from: [-0.7, -4.2, 1.05], to: [0.2, 0.3, 2.3], fov: 36 },
         moves: [
           {
             actor: "hostage",
-            path: [[0.15, -0.25, PLATFORM]],
+            path: [[0, -0.15, PLATFORM]],
             speed: 0.8,
             face: "melos",
           },
           {
             actor: "melos",
-            path: [[0.2, 0.35, PLATFORM]],
+            path: [[0.5, 0.25, PLATFORM]],
             speed: 0.8,
             face: "hostage",
           },
@@ -324,26 +330,28 @@ export function shotScript(
     case 10:
       // far, high: the crowd cheers by torchlight (万歳)
       return {
-        camera: { from: [-1.5, -6.5, 5.0], to: [8, 1, 1.2], fov: 50 },
+        camera: { from: [-1.5, -6.5, 5.0], to: [5.5, 1, 1.2], fov: 50 },
         moves: [],
         cues: [{ k: "cheer", seconds: 8 }],
         hold: 3,
       };
     case 11:
-      // from behind Melos: the maiden steps out of the front row and holds up the scarlet cloak
+      // over Melos's shoulder: the maiden steps out of the front row and holds up the scarlet cloak. From the north
+      // side of the platform: from the middle the post stood in the way
       return {
-        camera: { from: [-1.8, -0.6, 2.6], to: [2.0, 1.4, 1.4], fov: 44 },
+        camera: { from: [-0.6, 2.3, 2.7], to: [0.8, 0.3, 2.0], fov: 46 },
         moves: p.maiden
           ? [
               {
                 actor: "maiden",
-                path: [MAIDEN_OFFER],
+                path: MAIDEN_WAY,
                 speed: MAIDEN_WALK,
                 face: "melos",
               },
+              { actor: "melos", path: [], speed: 1, face: "maiden" },
             ]
           : [],
-        cues: [{ k: "settle" }],
+        cues: [{ k: "settle" }, { k: "cloak", on: p.maiden }],
         hold: 3,
       };
     default:

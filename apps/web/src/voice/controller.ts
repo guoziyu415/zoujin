@@ -23,6 +23,7 @@ export const AIZUCHI_HOLD_MS = 600; // the real answer waits for it at most this
 export const NO_RESPONSE_MS = 6000; // 7.6 no-response
 export const GIVE_UP_MS = 12_000; // 7.8: the turn is retracted, the character says it didn't hear
 export const CAPTION_WAIT_MS = 8000; // 7.5: no final line 8 s after turn_complete → as if it failed
+export const SILENT_MS = 3000; // all of the voice arrived and still nothing to hear after this: its words show alone
 export const MIC_IDLE_MS = 120_000; // S-073 ③: the microphone goes 2 minutes after the conversation ends
 export const FADE_MS = 200; // 12: the voice fades out in 0.2 s on a safety pause
 export const STAGED_NARRATION_MS = 1500; // a set piece's narrator line stays this long alone before the next line
@@ -1134,7 +1135,19 @@ export class VoiceController {
         });
       }, CAPTION_WAIT_MS),
     );
+    // all of the voice is here and none of it can be heard (the sound never started, or the system took it): the words
+    // show without it, and the talk key is free again
+    if (r.audibleAt === undefined)
+      r.timers.push(setTimeout(() => this.silent(r), SILENT_MS));
     if (!this.audio.playing() && r.audibleAt !== undefined) this.drained(r.seq);
+  }
+
+  private silent(r: Rec): void {
+    if (this.cur !== r || r.drop || r.audibleAt !== undefined) return;
+    r.noVoice = true;
+    this.caption(r, true);
+    this.setTurn(r, { phase: "done", audio: false, ended: true });
+    this.report(r, false);
   }
 
   // the subtitles' character line from the caption: only once the voice is audible (or there is none)

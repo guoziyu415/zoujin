@@ -10,15 +10,13 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
-  AdditiveBlending,
-  CanvasTexture,
   Color,
   Mesh,
   MeshStandardMaterial,
-  Sprite,
-  SpriteMaterial,
+  type Sprite,
   type Texture,
 } from "three";
+import { flameSprite, flameTexture } from "../flame";
 import { lightState } from "../Lighting";
 import { rig } from "../rig";
 import type { LoadedScene } from "../scene/loadScene";
@@ -31,21 +29,6 @@ const INDOOR = { back: 5.5, up: 2.6 }; // the hall's camera (castle.md 3.2): the
 const WARM = new Color(1.0, 0.5, 0.17); // about 1900 K, linear (castle.md 5.1), as the bake's lights
 const FILL = 0.55; // irradiance on a person in the hall, in the bake's units (tune with the step-26 shots)
 const FLAME = { chandelier: 0.16, brazier: 0.4, wall: 0.12 }; // flame size, metres (castle.md 3.1)
-
-function flameTexture(): Texture {
-  const c = document.createElement("canvas");
-  c.width = 32;
-  c.height = 64;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(16, 44, 1, 16, 40, 30);
-  r.addColorStop(0, "rgba(255,240,200,1)");
-  r.addColorStop(0.25, "rgba(255,170,70,0.85)");
-  r.addColorStop(0.6, "rgba(220,90,20,0.3)");
-  r.addColorStop(1, "rgba(120,30,0,0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 32, 64);
-  return new CanvasTexture(c);
-}
 
 type Flame = { sprite: Sprite; size: number; indoor: boolean; seed: number };
 
@@ -112,15 +95,7 @@ export default function HallLight({ scene }: { scene: LoadedScene }) {
     let seed = 0;
     for (const l of manifest.lamps ?? []) {
       for (const f of l.flames) {
-        const m = new SpriteMaterial({
-          map,
-          color: new Color(3.2, 1.7, 0.7),
-          blending: AdditiveBlending,
-          depthWrite: false,
-          transparent: true,
-          fog: false,
-        });
-        const s = new Sprite(m);
+        const s = flameSprite(map);
         const size = FLAME[l.kind];
         s.position.set(f[0], f[1] + size * 0.45, f[2]);
         s.scale.set(size * 0.6, size, 1);

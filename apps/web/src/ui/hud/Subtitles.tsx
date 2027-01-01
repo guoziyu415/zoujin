@@ -130,12 +130,10 @@ function CharacterLine({
   name: string;
   ended: boolean;
 }) {
+  // no 「原作のことば」 on fixed lines: the ones said while playing (the guards at the gate, the knock on the workshop
+  // door, 「聞こえなかった」) are ours, not Dazai's
   const tag =
-    line.source === "script" && line.final
-      ? copy["sub.source"]
-      : line.source === "fallback" && line.text
-        ? copy["sub.transcribed"]
-        : null;
+    line.source === "fallback" && line.text ? copy["sub.transcribed"] : null;
   return (
     <div className="line" data-testid="sub-character">
       <div className="who">

@@ -179,9 +179,9 @@ def game(env: Env, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., Ga
     monkeypatch.setenv("ZJ_WORLD", str(SLICE))
     monkeypatch.delenv("ZJ_MODEL", raising=False)
 
-    def make(checkpoint: str, *, walked: bool = False, world: Any = SLICE, **setup: Any) -> Game:
+    def make(checkpoint: str | None, *, walked: bool = False, world: Any = SLICE, **setup: Any) -> Game:
         monkeypatch.setenv("ZJ_WORLD", str(world))
-        doc = {"role": "role.traveler", "checkpoint": checkpoint, **setup}
+        doc = {"role": "role.traveler", **({"checkpoint": checkpoint} if checkpoint else {}), **setup}
         if walked:
             doc["events"] = [*doc.get("events", []), WALKED]
         return Game(eval_api.setup(doc, mode="text"))
@@ -339,13 +339,30 @@ def test_give_without_an_affordance_says_what_was_handed_over(game: Callable[...
 
 def test_eval_public_button_preserves_item_affordance(game: Callable[..., Game]) -> None:
     """界面给水按钮不带 params.item；评估入口须保留 actionId 才能识别同一情境动作。"""
-    arrival = {"effects": [{"op": "relocate", "character": "char.melos", "place": "place.village"}]}
-    g = game("sc.canon@t=1980", world=DRAFT, role="role.shepherd-boy", events=[arrival])
+    arrival = {"effects": [{"op": "relocate", "character": "char.melos", "place": "place.melos-home"}]}
+    g = game("sc.canon@t=1980", world=DRAFT, role="role.shepherd-boy", place="place.melos-home", events=[arrival])
     try:
         water = next(a for a in g.s.view()["snapshot"]["actions"] if a["actionId"] == "act_village-water")
         assert water["enabled"] is True and "params" not in water
         result = g.s.act(water["kind"], water["target"], {}, action_id=water["actionId"])
         assert (result["status"], result["aid"], result["clockMinutes"]) == ("done", "aid.melos.water", 15)
+    finally:
+        g.s.close()
+
+
+def test_the_shepherd_boy_starts_as_melos_reaches_the_village(game: Callable[..., Game]) -> None:
+    """牧童が始めるとき、メロスは家の前の道に着いたところ（UX 5.1）：その場にいて、水を差し出せる。"""
+    g = game(None, world=DRAFT, role="role.shepherd-boy", persona="persona.idle")
+    try:
+        snap = g.s.view()["snapshot"]
+        melos = by_id(snap["characters"])["char.melos"]
+        assert (melos["place"], melos["spot"], melos["activity"]) == ("place.melos-home", "road-arrive", "idle")
+        assert melos["talkable"] and snap["clock"]["t"] == 1980
+        g.s.act("go", "place.melos-home", {})
+        water = next(a for a in g.s.view()["snapshot"]["actions"] if a["actionId"] == "act_village-water")
+        step = g.s.act(water["kind"], water["target"], {}, action_id=water["actionId"])
+        assert (step["status"], step["aid"]) == ("done", "aid.melos.water")
+        assert g.s.state()["t"] == 1995
     finally:
         g.s.close()
 
@@ -418,6 +435,18 @@ def test_wait_settles_to_the_next_beat_and_its_result_waits_for_the_commit(game:
     assert result["seq"] == g.seq > before
     early, late = g.results(before, g.seq)
     assert early == [] and types(late) == types(result["push"]) == ["set_piece", "action_result"]
+
+
+def test_wait_stops_at_a_beat_in_the_same_scene(game: Callable[..., Game]) -> None:
+    """In the village, nothing happens at place.village itself: the wedding is in the next house. `wait` must stop for
+    what happens there and not skip to the end of the act."""
+    act3 = [{"effects": [{"op": "set", "var": "var.act.current", "value": "act.3"}]}]
+    g = game("sc.canon@beat.10", place="place.village", events=act3)
+    before = g.s.state()["t"]
+    assert g.s.act("wait", None, {})["status"] == "done"
+    st = g.s.state()
+    assert st["beats"].get("beat.11") == "happened" and st["beats"].get("beat.13") != "happened"
+    assert before < st["t"] < 3700 and g.row()["act_end"] is None
 
 
 def test_wait_with_no_beat_left_here_waits_until_the_act_closes(game: Callable[..., Game]) -> None:
@@ -646,10 +675,20 @@ def test_en_route_choice_moves_the_target_time(game: Callable[..., Game]) -> Non
     assert (first["type"], first["origin"], first["exitId"]) == ("action", "act", "exit.3.road")
     assert {"op": "beat", "beat": "beat.16", "to": "prevented"} in first["effects"]
     assert step["events"][-1]["t"] == 4960
+    _melos_is_at_the_river(g)
 
     plain = game("sc.canon@beat.14", world=DRAFT, **setup)
     step = plain.s.choose("exit.3.road")
     assert step["events"][0]["type"] == "act-transition" and step["events"][-1]["t"] == 5000
+    _melos_is_at_the_river(plain)
+
+
+def _melos_is_at_the_river(g: Game) -> None:
+    """「ふたりは川の岸に着いた」：一緒に走ってきたメロスもそこにいて、川でできることが選べる。"""
+    snap = g.s.view()["snapshot"]
+    melos = by_id(snap["characters"])["char.melos"]
+    assert (melos["place"], melos["spot"], melos["talkable"]) == ("place.river", "melos-bridgehead", True)
+    assert "act_river-shallows" in {a["actionId"] for a in snap["actions"]}
 
 
 def test_the_promise_not_made_keeps_the_deadline_hidden(game: Callable[..., Game]) -> None:

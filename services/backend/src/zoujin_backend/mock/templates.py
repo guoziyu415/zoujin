@@ -1,6 +1,6 @@
-"""剧本和固定数据里的占位符：`{{名字}}`、`{{名字|默认值}}`。
+"""Placeholders in scripts and fixed data: `{{name}}`, `{{name|default}}`.
 
-整个字符串就是一个占位符时，换成变量的原值（数字、null 也行）；嵌在字符串里时换成文字。
+A string that is only a placeholder becomes the value itself (a number, null); inside a longer string it becomes text.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ class TemplateError(Exception):
 
 
 class Missing:
-    """lookup 找不到变量时返回它（变量的值本身可以是 None）。"""
+    """What lookup returns for an unknown variable (None can be a real value)."""
 
 
 MISSING = Missing()
@@ -29,7 +29,7 @@ def _value(lookup: Lookup, name: str, default: str | None) -> Any:
     v = lookup(name.strip())
     if v is MISSING:
         if default is None:
-            raise TemplateError(f"占位符 {{{{{name}}}}} 没有值")
+            raise TemplateError(f"placeholder {{{{{name}}}}} has no value")
         return default
     return v
 

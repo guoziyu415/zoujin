@@ -96,10 +96,10 @@ def test_persona_opens_like_the_gateway(db: Env) -> None:
 def test_persona_setup_rules(db: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     mixes: list[Json] = [{"checkpoint": "sc.canon@beat.03"}, {"scenario": "sc.canon"}, {"events": []}]
     for mixed in mixes:
-        with pytest.raises(ValueError, match="persona 不和"):
+        with pytest.raises(ValueError, match="persona is not given together"):
             eval_api.setup({**PERSONA, **mixed}, mode="text")
     monkeypatch.setenv("ZJ_WORLD", str(SLICE))
-    with pytest.raises(ValueError, match="没有这个身份"):  # 切片只开了旅人
+    with pytest.raises(ValueError, match="No such role"):  # 切片只开了旅人
         eval_api.setup({**PERSONA, "role": "role.apprentice", "persona": "persona.vigil"}, mode="text")
     s = eval_api.setup(PERSONA, mode="text")
     assert s.book.path == SLICE

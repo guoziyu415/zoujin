@@ -190,6 +190,7 @@ export class Crowd extends Group {
   readonly started: Record<string, number> = {}; // how many times each motion has started (tests, the dev panel)
   readonly fromPack: boolean; // MPFB's bodies, not the stand-ins
   private readonly time = { value: 0 };
+  private readonly cloakShown = { value: 0 };
   private readonly baked: Baked; // the clips' rows: the same in every skeleton's texture
   private queue: Timed[] = [];
   private now = 0;
@@ -275,6 +276,7 @@ export class Crowd extends Group {
       const uniforms: CrowdUniforms = {
         uBones: { value: boneTexture(bakedFor(sk)) },
         uTime: this.time,
+        uCloak: this.cloakShown,
         uHead: { value: new Vector4(hx, hy, hz, hb) },
         uCap: { value: cap ?? new Vector4(0, 10, 0, 1) },
       };
@@ -388,6 +390,11 @@ export class Crowd extends Group {
           loopPhase: p.phase,
         });
     }
+  }
+
+  // the maiden holds out the scarlet cloak: until then there is no scarlet in the crowd (ending-cast.md)
+  cloak(on: boolean): void {
+    this.cloakShown.value = on ? 1 : 0;
   }
 
   // quiet again (the crowd holding its breath, the cheer dying down): everyone back to swaying, facing the post, a

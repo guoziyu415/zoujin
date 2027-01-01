@@ -42,6 +42,6 @@ describe("the village's baked light outside (F-11 card 5)", () => {
     const noon = outdoorMix(sets, 2880 + 780, 1);
     expect(noon).toMatchObject({ b: "rain", w: 1, kb: 1, share: 1 });
     expect(outdoorMix(sets, 2880 + 780, 0.5).share).toBeCloseTo(0.5);
-    expect(outdoorMix(sets, 2880 + 1380, 1).kb).toBeCloseTo(0.05);
+    expect(outdoorMix(sets, 2880 + 1380, 1).kb).toBeCloseTo(0.5);
   });
 });

@@ -12,13 +12,18 @@ from zoujin_backend.config import REPO
 from zoujin_backend.gateway import brief
 from zoujin_backend.narrator import roles
 from zoujin_backend.world import Library
-from zoujin_worldsim import initial_state
+from zoujin_worldsim import SimState, initial_state, opening
 
 DRAFT = REPO / "worlds" / "hashire-merosu" / "1.0.0-draft" / "world.json"
 LIB = Library(REPO / "worlds", REPO / "assets" / "scenes", DRAFT)
 _book = LIB.book("hashire-merosu")
 assert _book is not None
 BOOK = _book
+
+
+def settled(role: str) -> SimState:
+    """このロールの開始時刻まで進めた状態。"""
+    return opening(BOOK.world, role, None, ("t", BOOK.roles[role]["startT"]))[1]
 
 
 @pytest.mark.parametrize(
@@ -75,3 +80,14 @@ def test_a_done_aid_leaves_the_brief() -> None:
     assert any("家まで送る" in x for x in roles.brief_lines(BOOK, state, "char.old-man"))
     state["vars"]["var.player.walkedOldManHome"] = True
     assert roles.brief_lines(BOOK, state, "char.old-man") == ["呼び方：旅の方"]
+
+
+def test_the_opener_is_there_when_the_game_starts() -> None:
+    """最初に話しかける人物は、プレイヤーの始まるシーンにいる。メロスはちょうど村に着いたところ。"""
+    for role in ("role.traveler", "role.apprentice"):
+        assert roles.start_effects(BOOK, settled(role)) == []
+    state = settled("role.shepherd-boy")
+    assert state["locations"]["char.melos"] == "place.road-to-city"
+    assert roles.start_effects(BOOK, state) == [
+        {"op": "relocate", "character": "char.melos", "place": "place.melos-home", "spot": "road-arrive"}
+    ]

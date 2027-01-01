@@ -95,6 +95,15 @@ export function addNarration(...lines: string[]): void {
   }));
 }
 
+// story time went by: what was said before it is no longer the latest line. A turn still going keeps its lines.
+export function clearSpoken(): void {
+  useVoice.setState((s) =>
+    s.turn && !s.turn.ended && s.turn.phase !== "settled"
+      ? s
+      : { player: null, character: null },
+  );
+}
+
 // which retract button the turn has now (frontend-design 7.5): 取り消す before the character speaks, 言い直す from
 // turn_complete until turn_settled; none for the character's own turns or once settled
 export function retractKind(t: Turn | null): "cancel" | "redo" | null {

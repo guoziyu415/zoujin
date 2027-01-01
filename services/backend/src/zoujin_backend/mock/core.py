@@ -1,4 +1,4 @@
-"""mock 的总状态和配置；REST（rest.py）和 WebSocket（ws.py）都从这里拿。"""
+"""The mock's whole state and settings; REST (rest.py) and WebSocket (ws.py) both take them from here."""
 
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ log = logging.getLogger("zoujin.mock")
 
 Json = Any
 
-# services/backend/src/zoujin_backend/mock/core.py → 仓库根
+# services/backend/src/zoujin_backend/mock/core.py → the repository root
 REPO = Path(__file__).resolve().parents[5]
-INVITE_CODE = "mock"  # 只认这一个码（B-1）
+INVITE_CODE = "mock"  # the only code it accepts (B-1)
 COOKIE = "zj_session"
 DEFAULT_SCENARIO = "tour"
 
@@ -37,11 +37,11 @@ class Config:
     repo: Path = REPO
     speed: float = 1.0
     scenario: str = DEFAULT_SCENARIO
-    strict: bool = False  # 测试用：剧本或自检出错时抛出，不只是在终端报错
+    strict: bool = False  # for tests: raise on a script or check error instead of only logging it
     allow_origins: tuple[str, ...] = ()
     seed: int | None = None
-    voices: Path | None = None  # 测试用：换掉 assets/voice
-    scene_packs: Path | None = None  # 测试用：换掉 assets/scenes
+    voices: Path | None = None  # for tests: in place of assets/voice
+    scene_packs: Path | None = None  # for tests: in place of assets/scenes
 
     @property
     def fixtures(self) -> Path:
@@ -61,17 +61,17 @@ class Config:
 
     @property
     def voice_dir(self) -> Path:
-        """预录句（B-6）：`<voice_dir>/<book>/voices.json` 和录音文件。"""
+        """Recorded lines (B-6): `<voice_dir>/<book>/voices.json` and the audio files."""
         return self.voices or self.repo / "assets" / "voice"
 
     @property
     def packs(self) -> Path:
-        """场景包（B-7）：manifest 的 `scenes[].assetUrl`。"""
+        """Scene packs (B-7): `scenes[].assetUrl` of the manifest."""
         return self.scene_packs or self.repo / "assets" / "scenes"
 
     @property
     def world(self) -> Path:
-        """mock 演的是切片那一局（旅人、广场、メロス和老爺），manifest 和时钟的标签都按切片的世界模型。"""
+        """Plays the slice (the traveller, the plaza, メロス and the 老爺), so its manifest and labels."""
         return self.repo / "worlds" / "hashire-merosu" / "1.0.0-slice" / "world.json"
 
 
@@ -92,7 +92,7 @@ class Mock:
     lives: dict[str, Live] = field(default_factory=dict)
     idempotency: dict[tuple[str, str], tuple[str, int, bytes]] = field(default_factory=dict)
     login_failures: int = 0
-    content: Manifest = field(init=False)  # 2.1 的静态内容，开 mock 时生成一次
+    content: Manifest = field(init=False)  # the fixed content of 2.1, made once at start
     world_book: Book = field(init=False)
 
     def __post_init__(self) -> None:
@@ -100,7 +100,7 @@ class Mock:
         self.labels = Labels(self.config.world)
         world = _read(self.config.world)
         self.world_book = Book(book_id=world["book"]["id"], world=world, path=self.config.world)
-        self.content = generate(  # 和正式网关同一个生成器（B-7）
+        self.content = generate(  # the same generator as the real gateway (B-7)
             self.world_book,
             self.book,
             packs=self.config.packs,
@@ -108,7 +108,7 @@ class Mock:
         )
         self.ids = IdGen(self.config.seed)
         self.scenario = self.config.scenario
-        scripts.load(self.config.sessions_dir, self.scenario)  # 启动时就发现剧本写错
+        scripts.load(self.config.sessions_dir, self.scenario)  # a mistake in a script shows at start
 
     def reset(self) -> None:
         for live in self.lives.values():
@@ -120,7 +120,7 @@ class Mock:
         self.login_failures = 0
         self.scenario = self.config.scenario
 
-    # —— 固定数据 ——
+    # -- fixed data --
 
     def fixture(self, rel: str) -> Json:
         return copy.deepcopy(_read(self.config.rest_dir / rel))
@@ -145,7 +145,7 @@ class Mock:
     def voice_file(self, book_id: str, name: str) -> Path | None:
         return self.content.voice_file(book_id, name)
 
-    # —— 会话和局 ——
+    # -- sessions and games --
 
     def new_session(self) -> Session:
         s = Session(sid=secrets.token_urlsafe(24), user_ref=self.ids.new("u"))
@@ -190,17 +190,17 @@ class Mock:
         self.live(pt).start(scripts.load(self.config.sessions_dir, self.scenario))
 
     def set_scenario(self, name: str) -> None:
-        """换剧本：之后的局用它；正在跑的局从头跑新剧本（发过的 commit 留着，序号接着走）。"""
+        """Changes the script: new games use it, running ones start it from the top (commits stay, numbers go on)."""
         scripts.load(self.config.sessions_dir, name)
         self.scenario = name
         for pid, live in self.lives.items():
             pt = self.playthroughs[pid]
             if live.task is not None and pt.status == "active":
-                pt.names.clear()  # 重跑的剧本发新的事件 ID，不和已发的撞
+                pt.names.clear()  # a script run again makes new event ids, so none clash with sent ones
                 self.start_script(pt)
 
     def advance(self, pt: Playthrough, minutes: int) -> Json:
-        """快进（非生产，第 7 节）：只改时钟，推一条只带 patch.clock 的 commit，序号接得上。"""
+        """Fast-forward (not in production, section 7): only the clock, one commit with patch.clock, numbers go on."""
         t = pt.snapshot["clock"]["t"] + minutes
         commit: Json = {
             "type": "commit",
